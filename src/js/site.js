@@ -96,16 +96,19 @@ function render() {
   }
   const ph = $("[data-photos]");
   if (ph) ph.innerHTML = (s.photos || []).length ? `<div class="photos">${s.photos.map((m) => mediaTag(m)).join("")}</div>` : `<div class="photos">${'<div class="ph"></div>'.repeat(4)}</div><p class="muted" style="margin-top:16px;font-size:14px">Professional photographs will appear here once published.</p>`;
-  renderPortfolio(); renderFeatured(); renderCollabs();
+  renderPortfolio(); renderFeatured(); renderCollabs(); renderReels();
   observe();
+  window.dispatchEvent(new Event("sd:content"));
 }
 
 function card(p) {
   const m = (p.media || [])[0];
-  const thumb = m ? mediaTag(m) : `<div class="card__ph">✦</div>`;
+  const thumb = m ? mediaTag(m) : `<span class="card__ph">✦</span>`;
   const vid = (p.media || []).some(isVideo) || p.reelUrl || p.videoUrl;
-  return `<button type="button" class="card rv" data-id="${esc(p.id)}" aria-label="${esc(p.title || p.brand || "Portfolio item")}">${thumb}${vid ? '<span class="card__play" aria-hidden="true">▶</span>' : ""}<span class="card__meta"><small>${esc(CAT[p.category] || "")}${p.brand ? ` · ${esc(p.brand)}` : ""}</small><h3>${esc(p.title || p.brand || "")}</h3></span></button>`;
+  return `<button type="button" class="card rv" data-id="${esc(p.id)}" data-cursor="View" data-tilt-host aria-label="${esc(p.title || p.brand || "Portfolio item")}"><span class="card__3d" data-tilt="6"><span class="card__plate" aria-hidden="true"></span><span class="card__in">${thumb}</span>${vid ? '<span class="card__play" aria-hidden="true">▶</span>' : ""}<span class="card__meta"><small>${esc(CAT[p.category] || "")}${p.brand ? ` · ${esc(p.brand)}` : ""}</small><h3>${esc(p.title || p.brand || "")}</h3></span></span></button>`;
 }
+const PH_SET = [["Brand campaigns", "tall"], ["Cinematic reels", ""], ["Fashion & lifestyle", "wide"], ["Beauty & wellness", ""], ["Food & hospitality", "tall"], ["Travel experiences", ""]];
+const placeholders = (title, text) => `<div class="pgal" aria-hidden="true">${PH_SET.map(([l, k], i) => `<div class="pframe pframe--${k || "std"} rv" style="--i:${i}" data-tilt-host><div class="pframe__3d" data-tilt="5"><span class="pframe__plate"></span><span class="pframe__in"><span class="pframe__n">0${i + 1}</span><span class="pframe__l">${l}</span><span class="pframe__s">Coming soon</span></span></div></div>`).join("")}</div>${empty(title, text)}`;
 
 let filter = (location.hash.match(/^#cat=([\w-]+)/) || [])[1] || "all";
 function renderPortfolio() {
@@ -115,14 +118,15 @@ function renderPortfolio() {
   const list = DATA.portfolio.filter((p) => filter === "all" || p.category === filter);
   host.innerHTML = list.length ? `<div class="grid">${list.map(card).join("")}</div>`
     : DATA.portfolio.length ? empty("Nothing here yet", "New work in this category will appear soon. Explore another category or view all work.")
-    : empty("The portfolio is being curated", "Selected campaigns, UGC and cinematic reels will be published here soon. Meanwhile, explore the latest content on Instagram.");
+    : placeholders("The portfolio is being curated", "Selected campaigns, UGC and cinematic reels will be published here soon. Meanwhile, explore the latest content on Instagram.");
   bindCards(host); observe(host);
+  window.dispatchEvent(new Event("sd:content"));
 }
 function renderFeatured() {
   const host = $("[data-featured]");
   if (!host) return;
   const list = DATA.portfolio.slice(0, 6);
-  host.innerHTML = list.length ? `<div class="grid">${list.map(card).join("")}</div>` : empty("Selected work, coming soon", "Brand campaigns, UGC and cinematic reels will be showcased here as they're published.");
+  host.innerHTML = list.length ? `<div class="grid">${list.map(card).join("")}</div>` : placeholders("Selected work, coming soon", "Brand campaigns, UGC and cinematic reels will be showcased here as they're published.");
   bindCards(host);
 }
 $$(".filters button").forEach((b) => b.addEventListener("click", () => {
@@ -236,5 +240,82 @@ $$("form.form").forEach((form) => form.addEventListener("submit", async (e) => {
     btn.disabled = false; btn.textContent = label;
   }
 }));
+
+// ---------- reels: 3D film strip ----------
+function renderReels() {
+  const host = $("[data-reels]");
+  if (!host) return;
+  const stage = $(".reels__stage", host);
+  const real = (DATA.portfolio || []).filter((p) => p.reelUrl || (p.media || []).some(isVideo) || ["cinematic-reels", "ugc-videos"].includes(p.category));
+  const items = real.length >= 3 ? real : [...real, ...Array.from({ length: 7 - real.length }, (_, i) => null)];
+  stage.innerHTML = items.map((p, i) => {
+    if (!p) return `<div class="reel reel--ph" style="--h:${i}"><span class="reel__perf" aria-hidden="true"></span><span class="reel__ring" aria-hidden="true">▶</span><span class="reel__cap"><small>Reel ${String(i + 1).padStart(2, "0")}</small>Coming soon</span></div>`;
+    const v = (p.media || []).find(isVideo), m = (p.media || [])[0];
+    const vis = v ? `<video src="${esc(v.url)}#t=0.1" muted playsinline loop preload="metadata"></video>` : m ? mediaTag(m) : "";
+    return `<button type="button" class="reel" data-id="${esc(p.id)}" data-cursor="Play" aria-label="${esc(p.title || p.brand || "Reel")}">${vis}<span class="reel__perf" aria-hidden="true"></span><span class="reel__ring" aria-hidden="true">▶</span><span class="reel__cap"><small>${esc(p.brand || CAT[p.category] || "Reel")}</small>${esc(p.title || "")}</span></button>`;
+  }).join("");
+  const cards = $$(".reel", stage), n = cards.length;
+  let i = Math.min(2, n - 1), timer = 0, hover = false;
+  const narrow = () => innerWidth < 700;
+  function layout() {
+    cards.forEach((c, k) => {
+      let o = k - i; if (o > n / 2) o -= n; if (o < -n / 2) o += n;
+      const a = Math.abs(o);
+      c.style.transform = `translate(-50%,-50%) translateX(${o * (narrow() ? 64 : 70)}%) translateZ(${-a * 170}px) rotateY(${-o * 26}deg)`;
+      c.style.zIndex = String(50 - a); c.style.opacity = a > 3 ? "0" : String(1 - a * 0.2);
+      c.classList.toggle("is-active", a === 0); c.setAttribute("aria-hidden", String(a !== 0)); c.tabIndex = a === 0 ? 0 : -1;
+      const vid = $("video", c); if (vid) a === 0 ? vid.play().catch(() => {}) : vid.pause();
+    });
+    const cnt = $(".reels__count", host.parentElement); if (cnt) cnt.textContent = `${String(i + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}`;
+  }
+  const go = (d) => { i = (i + d + n) % n; layout(); };
+  layout();
+  const sec = host.closest("section");
+  $("[data-reel-prev]", sec).onclick = () => go(-1); $("[data-reel-next]", sec).onclick = () => go(1);
+  host.onkeydown = (e) => { if (e.key === "ArrowLeft") go(-1); if (e.key === "ArrowRight") go(1); };
+  stage.onclick = (e) => {
+    const c = e.target.closest(".reel"); if (!c) return;
+    const k = cards.indexOf(c);
+    if (k !== i) { i = k; layout(); return; }
+    if (c.dataset.id) { if ($("#modal")) openItem(c.dataset.id); else location.href = "/portfolio#cat=cinematic-reels"; }
+  };
+  let sx = null;
+  host.onpointerdown = (e) => { sx = e.clientX; };
+  host.onpointerup = (e) => { if (sx !== null && Math.abs(e.clientX - sx) > 40) go(e.clientX < sx ? 1 : -1); sx = null; };
+  host.onmouseenter = () => (hover = true); host.onmouseleave = () => (hover = false);
+  if (!REDUCED) {
+    let vis = false;
+    new IntersectionObserver(([en]) => { vis = en.isIntersecting; }).observe(host);
+    clearInterval(timer); timer = setInterval(() => { if (vis && !hover && !document.hidden) go(1); }, 3800);
+  }
+  window.addEventListener("resize", layout, { passive: true });
+}
+
+// ---------- page transitions ----------
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const FINE = matchMedia("(pointer: fine)").matches;
+if (document.documentElement.classList.contains("is-arriving")) requestAnimationFrame(() => setTimeout(() => document.documentElement.classList.remove("is-arriving"), 60));
+window.addEventListener("pageshow", (e) => { if (e.persisted) document.documentElement.classList.remove("is-leaving", "is-arriving"); });
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[href]");
+  if (!a || REDUCED || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === "_blank" || a.hasAttribute("download")) return;
+  const url = new URL(a.href, location.href);
+  if (url.origin !== location.origin || /^\/(api|admin)/.test(url.pathname) || (url.pathname === location.pathname && url.hash)) return;
+  e.preventDefault();
+  try { sessionStorage.setItem("sd-tr", "1"); } catch {}
+  document.documentElement.classList.add("is-leaving");
+  setTimeout(() => { location.href = url.href; }, 620);
+});
+
+// ---------- lazy cinematic layer ----------
+function idle(fn) { ("requestIdleCallback" in window) ? requestIdleCallback(fn, { timeout: 1800 }) : setTimeout(fn, 600); }
+function startCinematic() {
+  if (REDUCED) return;
+  const canvas = $(".hero__gl");
+  const mobile = !FINE || innerWidth < 760;
+  if (canvas) import("./hero-gl.js").then((m) => m.startHero(canvas, { mobile })).catch(() => {});
+  import("./motion.js").then((m) => m.startMotion({ fine: FINE && innerWidth > 900 })).catch(() => {});
+}
+if (document.readyState === "complete") idle(startCinematic); else window.addEventListener("load", () => idle(startCinematic), { once: true });
 
 load();
