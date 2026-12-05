@@ -81,11 +81,11 @@ export function createMotion({ fine, mobile }) {
       if (hh) {
         let chars = $$(".ch", hh); if (!chars.length) chars = $$(".l", hh).length ? $$(".l", hh) : [hh];
         gsap.set(chars, { yPercent: 115, rotate: 6, opacity: 0 });
-        const other = $$(".hero__copy > :not(h1), .phero__copy > :not(h1), .hero__meta", main);
-        gsap.set(other, { y: 24, opacity: 0 });
+        const other = $$(".hero__copy > :not(h1), .phero__t > :not(h1), .hero__meta", main);
+        if (other.length) gsap.set(other, { y: 24, opacity: 0 });
         pre.then(() => {
           gsap.to(chars, { yPercent: 0, rotate: 0, opacity: 1, duration: 1.25, ease: "expo.out", stagger: { each: 0.018 }, delay: first ? 0.15 : 0.05, clearProps: "transform" });
-          gsap.to(other, { y: 0, opacity: 1, duration: 1.2, ease: "expo.out", stagger: 0.08, delay: 0.55 });
+          if (other.length) gsap.to(other, { y: 0, opacity: 1, duration: 1.2, ease: "expo.out", stagger: 0.08, delay: 0.55 });
         });
       }
       // section titles: char reveals on scroll
@@ -96,7 +96,7 @@ export function createMotion({ fine, mobile }) {
       // manifesto words scrub
       $$("[data-words]", main).forEach((p) => {
         const w = $$(".wd", p);
-        ScrollTrigger.create({ trigger: p, start: "top 80%", end: "bottom 40%", scrub: true, onUpdate: (s) => { const n = Math.round(s.progress * w.length); w.forEach((x, i) => (x.style.opacity = i < n ? 1 : 0.14)); } });
+        ScrollTrigger.create({ trigger: p, start: "top 80%", end: "bottom 40%", scrub: true, onUpdate: (s) => { const n = Math.round(s.progress * w.length); w.forEach((x, i) => x.classList.toggle("on", i < n)); } });
       });
       // depth parallax
       $$("[data-depth]", main).forEach((el) => {
@@ -163,6 +163,6 @@ export function createMotion({ fine, mobile }) {
     });
   }
   function bindHero(main, hero) { heroBind.hero = hero; }
-  function leave() { if (ctx) { ctx.revert(); ctx = null; } heroBind.hero = null; ScrollTrigger.getAll().forEach((t) => t.kill()); }
+  function leave() { if (ctx) { ctx.revert(); ctx = null; } marquees.clear(); heroBind.hero = null; ScrollTrigger.getAll().forEach((t) => t.kill()); }
   return { page, bindHero, leave };
 }

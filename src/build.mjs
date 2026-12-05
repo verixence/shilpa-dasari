@@ -107,9 +107,9 @@ ${body}
   <div class="ftr__big" aria-hidden="true"><span>Shilpa</span> <em>Dasari</em></div>
   <div class="ftr__grid">
     <div><p>Premium Content Creator | UGC Creator | Brand Collaborator</p><p class="it" style="color:var(--champagne)">Where Creativity Meets Brand Identity.</p></div>
-    <div><h4>Explore</h4><ul>${NAV.slice(0, 5).map(([h, l]) => `<li><a href="${h}">${l}</a></li>`).join("")}</ul></div>
-    <div><h4>Collaborate</h4><ul>${NAV.slice(5).map(([h, l]) => `<li><a href="${h}">${l}</a></li>`).join("")}</ul></div>
-    <div><h4>Connect</h4><ul id="ftr-connect"><li><a href="${IG}" target="_blank" rel="noopener">Instagram · @shilpa_dasari</a></li></ul></div>
+    <div><p class="ftr__h">Explore</p><ul>${NAV.slice(0, 5).map(([h, l]) => `<li><a href="${h}">${l}</a></li>`).join("")}</ul></div>
+    <div><p class="ftr__h">Collaborate</p><ul>${NAV.slice(5).map(([h, l]) => `<li><a href="${h}">${l}</a></li>`).join("")}</ul></div>
+    <div><p class="ftr__h">Connect</p><ul id="ftr-connect"><li><a href="${IG}" target="_blank" rel="noopener">Instagram · @shilpa_dasari</a></li></ul></div>
   </div>
   <div class="ftr__bot">
     <span>© ${new Date().getFullYear()} Shilpa Dasari. All rights reserved.</span>
@@ -129,7 +129,7 @@ const pageHero = (eyebrow, title, lead, img = "ph-silk") => `<section class="phe
 const kicker = (eyebrow, h, extra = "") => `<div class="sh"><span class="eyebrow" data-fade>${eyebrow}</span><h2 class="k-title" data-chars>${h}</h2>${extra}</div>`;
 const steps = () => `<ol class="steps">${STEPS.map(([t, d], i) => `<li class="step" data-fade><span class="step__n">0${i + 1}</span><div><h3>Step ${i + 1}: ${t}</h3><p>${d}</p></div></li>`).join("")}</ol>`;
 const catList = (list = CATEGORIES) => `<ul class="clist" data-hoverimg>${list.map((c, i) => `<li data-img="${IMGS[i % IMGS.length].image.webp[0]}"><span class="clist__n">${String(i + 1).padStart(2, "0")}</span><span class="clist__t">${c}</span></li>`).join("")}</ul>`;
-const serviceCols = (list = SERVICES) => `<div class="svc">${list.map(([t, d, items], i) => `<article class="svc__item" data-fade><span class="svc__n">0${i + 1}</span><h3>${t}</h3><p>${d}</p><ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul></article>`).join("")}</div>`;
+const serviceCols = (list = SERVICES) => `<div class="svc">${list.map(([t, d, items], i) => `<article class="svc__item" data-fade><span class="svc__n">0${i + 1}</span><h3 aria-level="2">${t}</h3><p>${d}</p><ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul></article>`).join("")}</div>`;
 const igCard = () => `<a class="igc" href="${IG}" target="_blank" rel="noopener" data-cursor="Open"><span class="igc__ring">${igIcon}</span><span class="igc__t"><small>Follow the story</small><b>@shilpa_dasari</b></span><span class="igc__go">Instagram ↗</span></a>`;
 const finale = (h = "Let's <em>create.</em>") => `<section class="finale" data-theme="dark"><div class="finale__in"><span class="eyebrow" data-fade>Let's create together</span><h2 class="finale__h" data-chars>${h}</h2><p class="lead" data-fade>Every collaboration begins with a conversation — tailored to your brand, scope, deliverables and usage rights.</p><div class="btns" data-fade><a class="btn btn--light" href="/work-with-me#enquiry" data-magnetic>Collaborate With Me</a><a class="btn btn--ghost-light" href="/media-kit#request" data-magnetic>Request Media Kit</a></div></div></section>`;
 const archive = (title = "The <em>archive</em>") => `<section class="archive" data-theme="dark"><div class="archive__head">${kicker("Posts &amp; stories", title, '<p class="muted" data-fade>Drag or scroll to turn the carousel. Her Instagram posts appear here as they are published.</p>')}</div><div class="cyl" data-cyl data-cursor="Drag" tabindex="0" aria-label="3D carousel of posts. Use arrow keys to rotate."><div class="cyl__ring"></div></div></section>`;
@@ -261,7 +261,7 @@ pages.push({ file: "about.html", path: "/about", title: "About Shilpa Dasari —
   <div class="about__img" data-depth="-8"><div class="portrait" data-slot="portrait">${glimg("ph-silk", "", { sizes: "(max-width:760px) 90vw, 40vw" })}</div></div>
   <div class="about__t"><span class="eyebrow" data-fade>The creator</span>
     <div data-bio><p class="lead" data-fade>Shilpa creates content that brings brands to life through creative storytelling, refined visuals and genuine experiences — designed to connect with audiences and leave a lasting impression.</p><p data-fade>Her work spans premium content creation, UGC, brand awareness campaigns, exclusive collaborations and creative campaign development, with a focus on brands that value quality, craft and distinctiveness.</p></div>
-    <h3 data-fade>Professional identity</h3><ul class="tags" data-fade>${IDENTITY.map((x) => `<li>${x}</li>`).join("")}</ul></div>
+    <h3 data-fade aria-level="2">Professional identity</h3><ul class="tags" data-fade>${IDENTITY.map((x) => `<li>${x}</li>`).join("")}</ul></div>
 </section>
 <section class="values" data-theme="dark">${kicker("Values", "What every collaboration <em>stands for.</em>")}<div class="vgrid">${[["Quality over quantity", "Fewer, more meaningful collaborations — each given the attention it deserves."], ["Creativity over convention", "Storytelling and creative direction in place of conventional advertising."], ["Meaningful partnerships", "Partnerships with brands whose values and aesthetics genuinely align."]].map(([t, d], i) => `<article class="vcard" data-fade data-tilt><span class="vcard__n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></article>`).join("")}</div></section>
 <section class="insta">${igCard()}</section>
@@ -331,7 +331,7 @@ pages.push({ file: "contact.html", path: "/contact", title: "Contact Shilpa Dasa
 <section class="formsec"><div class="formsec__l"><span class="eyebrow" data-fade>Shilpa Dasari</span><p data-fade style="margin:16px 0 30px">Premium Content Creator | UGC Creator | Brand Collaborator</p>
 <div class="contact-list" data-contact data-fade><a href="${IG}" target="_blank" rel="noopener"><small>Instagram</small><span>@shilpa_dasari</span></a></div>
 <div class="btns" data-fade style="margin-top:30px"><a class="btn btn--solid" href="/work-with-me#enquiry" data-magnetic>Collaborate With Me</a><a class="btn btn--line" href="/media-kit#request" data-magnetic>Request Media Kit</a></div></div>
-<div class="form-card"><h3 style="margin-bottom:18px">Send a message</h3>${CONTACT_FORM}</div></section>`,
+<div class="form-card"><h3 style="margin-bottom:18px" aria-level="2">Send a message</h3>${CONTACT_FORM}</div></section>`,
 });
 
 pages.push({ file: "404.html", path: "/404", title: "Page not found — Shilpa Dasari", description: "This page could not be found.",

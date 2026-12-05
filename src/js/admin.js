@@ -108,7 +108,7 @@ const NAV = [["overview", "Overview"], ["enquiries", "Brand enquiries"], ["colla
 
 function showLogin() { $("#app").hidden = true; $("#login").hidden = false; $("#pin").focus(); }
 async function boot() {
-  try { await api("auth/session"); await refresh(); $("#login").hidden = true; $("#app").hidden = false; render(); } catch { showLogin(); }
+  try { const sess = await api("auth/session"); if (!sess || !sess.ok) throw new Error("no session"); await refresh(); $("#login").hidden = true; $("#app").hidden = false; render(); } catch { showLogin(); }
 }
 $("#loginForm").addEventListener("submit", async (e) => {
   e.preventDefault(); $("#loginMsg").textContent = "";

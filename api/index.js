@@ -207,7 +207,7 @@ async function handler(req, res) {
     return send(res, 200, { ok: true });
   }
   if (r === "auth/logout" && m === "POST") { clearSession(res); return send(res, 200, { ok: true }); }
-  if (r === "auth/session" && m === "GET") return send(res, isAdmin(req) ? 200 : 401, { ok: isAdmin(req) });
+  if (r === "auth/session" && m === "GET") return send(res, 200, { ok: isAdmin(req) });
 
   // ---------- admin (session required) ----------
   if (r.startsWith("admin/")) {

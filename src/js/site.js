@@ -4,8 +4,12 @@ const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CAT = { "brand-campaigns": "Brand campaigns", "ugc-videos": "UGC videos", "fashion-lifestyle": "Fashion & lifestyle", "beauty-wellness": "Beauty & wellness", "food-hospitality": "Food & hospitality", "product-photography": "Product photography", travel: "Travel experiences", "cinematic-reels": "Cinematic reels" };
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// low-power / constrained devices get the lightweight experience (no WebGL scenes, CSS transitions)
+const conn = navigator.connection || {};
+const LOW = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || conn.saveData === true || /(^|-)2g$/.test(conn.effectiveType || "");
 const FINE = matchMedia("(pointer: fine)").matches && matchMedia("(hover: hover)").matches;
 const MOBILE = !FINE || innerWidth < 900;
+const mobileNow = () => !FINE || innerWidth < 900;
 const root = document.documentElement;
 if (!REDUCED) root.classList.add("js-motion");
 
@@ -38,20 +42,32 @@ function buildMedia() {
 // ---------------------------------------------------------------- helpers
 function waLink(num, text) { const n = String(num || "").replace(/\D/g, ""); return n ? `https://wa.me/${n}${text ? `?text=${encodeURIComponent(text)}` : ""}` : ""; }
 const mediaTag = (m, eager) => isVideo(m) ? `<video src="${esc(m.url)}#t=0.1" muted playsinline loop preload="metadata"></video>` : `<img src="${esc(m.url)}" alt="${esc(m.name || "")}" loading="${eager ? "eager" : "lazy"}" decoding="async">`;
-const empty = (t, p) => `<div class="empty"><span class="orn">✦</span><h3>${t}</h3><p>${p}</p></div>`;
+const empty = (t, p) => `<div class="empty"><span class="orn">✦</span><h3 aria-level="2">${t}</h3><p>${p}</p></div>`;
 const imgOf = (e, sizes = "(max-width:760px) 90vw, 40vw") => e.avif ? `<picture><source type="image/avif" srcset="${e.avif[0]} 800w, ${e.avif[1]} 1600w" sizes="${sizes}"><img src="${e.img}" srcset="${e.img} 800w, ${e.imgL} 1600w" sizes="${sizes}" alt="${esc(e.alt || e.title)}" loading="lazy" decoding="async"></picture>` : `<img src="${esc(e.img)}" alt="${esc(e.alt || e.title)}" loading="lazy" decoding="async">`;
 const gfig = (e, sizes) => `<figure class="gimg" data-gl data-gl-src="${esc(e.img)}">${e.img ? imgOf(e, sizes) : '<span class="card__ph">✦</span>'}${e.placeholder ? '<span class="pv">Preview imagery</span>' : ""}</figure>`;
 
 // ---------------------------------------------------------------- global chrome
 const menuBtn = $("#menuBtn");
+const menuEl = $("#menu");
+const menuFocusables = () => [$(".mark"), $(".hdr__cta"), menuBtn, ...$$("a[href]", menuEl)].filter((e) => e && e.offsetParent !== null || e === menuBtn);
 function setMenu(open) {
+  const was = root.classList.contains("menu-open"); if (was === open) return;
+  ["main", ".ftr", ".skip", "#wa"].forEach((s) => { const e = $(s); if (e) e.inert = open; });
+  if (open) setTimeout(() => { const f = $("a[href]", menuEl); f && f.focus({ preventScroll: true }); }, 50);
+  else if (was && menuEl.contains(document.activeElement)) menuBtn.focus({ preventScroll: true });
   root.classList.toggle("menu-open", open); menuBtn.setAttribute("aria-expanded", String(open)); $(".menu-btn__t", menuBtn).textContent = open ? "Close" : "Menu";
   document.body.classList.toggle("lock", open); if (window.__lenis) open ? window.__lenis.stop() : window.__lenis.start();
 }
 menuBtn.addEventListener("click", () => setMenu(!root.classList.contains("menu-open")));
 $$(".menu__list li").forEach((li, i) => li.firstElementChild.style.setProperty("--i", i));
 $$(".menu__list a").forEach((a) => a.addEventListener("mouseenter", () => { const im = $(".menu__img img"); if (im && a.dataset.img) im.src = a.dataset.img; }));
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") { setMenu(false); closeModal(); } });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { const wasOpen = root.classList.contains("menu-open"); setMenu(false); closeModal(); if (wasOpen) menuBtn.focus({ preventScroll: true }); }
+  if (e.key === "Tab" && root.classList.contains("menu-open")) {
+    const f = menuFocusables(); if (!f.length) return; const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus(); }
+  }
+});
 
 function applySettings() {
   const s = DATA.settings || {};
@@ -303,8 +319,9 @@ function startHero(main) {
   if (hero) { hero.destroy(); hero = null; }
   const c = $(".hero__gl", main); if (!c || !GL || REDUCED) return;
   const s = DATA.settings || {};
-  const urls = [...(s.heroImage ? [s.heroImage.url] : []), ...MEDIA.filter((m) => m.img).map((m) => (MOBILE ? m.img : m.imgL || m.img))].slice(0, MOBILE ? 6 : 9);
-  hero = GL.createHero(c, urls, { mobile: MOBILE, onReady: () => { c.classList.add("on"); root.classList.add("gl-hero"); } });
+  const mob = mobileNow();
+  const urls = [...(s.heroImage ? [s.heroImage.url] : []), ...MEDIA.filter((m) => m.img).map((m) => (mob ? m.img : m.imgL || m.img))].slice(0, mob ? 6 : 9);
+  hero = GL.createHero(c, urls, { mobile: mob, onReady: () => { c.classList.add("on"); root.classList.add("gl-hero"); } });
   if (hero && motion) motion.bindHero(main, hero);
   const idx = $("[data-hero-idx]", main); if (idx) idx.textContent = "01";
 }
@@ -313,8 +330,8 @@ function startHero(main) {
 let busy = false;
 const cache = new Map();
 const fetchPage = (url) => { if (!cache.has(url)) cache.set(url, fetch(url, { headers: { "X-Requested-With": "sd-router" } }).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })); return cache.get(url); };
-async function wipeCover() { if (REDUCED) return; if (wipe) return wipe.cover(); const w = $(".wipe-css"); root.classList.add("wiping"); w.classList.remove("out"); w.classList.add("on"); await new Promise((r) => setTimeout(r, 700)); }
-async function wipeReveal() { if (REDUCED) return; if (wipe) return wipe.reveal(); const w = $(".wipe-css"); w.classList.add("out"); await new Promise((r) => setTimeout(r, 820)); w.classList.remove("on", "out"); root.classList.remove("wiping"); }
+async function wipeCover() { if (REDUCED) return; if (wipe && !wipe.lost) return wipe.cover(); const w = $(".wipe-css"); root.classList.add("wiping"); w.classList.remove("out"); w.classList.add("on"); await new Promise((r) => setTimeout(r, 700)); }
+async function wipeReveal() { if (REDUCED) return; if (wipe && !wipe.lost) return wipe.reveal(); const w = $(".wipe-css"); w.classList.add("out"); await new Promise((r) => setTimeout(r, 820)); w.classList.remove("on", "out"); root.classList.remove("wiping"); }
 async function navigate(url, { push = true } = {}) {
   if (busy) return; busy = true;
   const u = new URL(url, location.href);
@@ -332,6 +349,7 @@ async function navigate(url, { push = true } = {}) {
     filter = (u.hash.match(/^#cat=([\w-]+)/) || [])[1] || "all";
     window.__lenis ? window.__lenis.scrollTo(0, { immediate: true }) : window.scrollTo(0, 0);
     initPage(false);
+    { const m = $("#main"); m.setAttribute("tabindex", "-1"); m.focus({ preventScroll: true }); }
     if (window.gtag) window.gtag("event", "page_view", { page_path: u.pathname });
     await wipeReveal();
   } catch (e) { location.href = u.href; }
@@ -369,14 +387,20 @@ function idle(fn) { ("requestIdleCallback" in window) ? requestIdleCallback(fn, 
 initPage(true);
 window.__preDone = preloader();
 if (!REDUCED) {
-  const boot = () => Promise.all([import("./gl.js").catch(() => null), import("./motion.js").catch(() => null)]).then(([g, m]) => {
+  const boot = () => Promise.all([LOW ? null : import("./gl.js").catch(() => null), import("./motion.js").catch(() => null)]).then(([g, m]) => {
     if (g) {
       GL = g;
-      wipe = g.createWipe($("#wipe"));
-      if (FINE && innerWidth >= 900) { planes = g.createPlanes($("#glx")); if (planes) planes.scan($("#main")); }
+      wipe = g.createWipe($("#wipe")); if (wipe) { wipe.onLost = () => { wipe = null; }; }
+      if (FINE && innerWidth >= 900) { planes = g.createPlanes($("#glx"), () => { planes = null; }); if (planes) planes.scan($("#main")); }
     }
-    if (m) { motion = m.createMotion({ fine: FINE && innerWidth >= 900, mobile: MOBILE }); dataReady.then(() => { motion.page($("#main"), { first: true }); startHero($("#main")); }); }
+    if (m) { motion = m.createMotion({ fine: FINE && innerWidth >= 900 && !LOW, mobile: MOBILE || LOW }); dataReady.then(() => { motion.page($("#main"), { first: true }); startHero($("#main")); }); }
     else dataReady.then(() => startHero($("#main")));
   });
   if (root.classList.contains("pre-on")) boot(); else if (document.readyState === "complete") idle(boot); else addEventListener("load", () => idle(boot), { once: true });
 } else { root.classList.add("static"); }
+
+// crossing the 900px breakpoint (resize / rotate): rebuild pins and hero so nothing stays pinned in the wrong layout
+{
+  const mq = matchMedia("(max-width: 899px)"); let t = 0;
+  mq.addEventListener("change", () => { clearTimeout(t); t = setTimeout(() => { if (!motion || busy) return; const main = $("#main"); main.__motioned = false; motion.leave(); motion.page(main, { first: false }); startHero(main); if (window.__lenis) window.__lenis.resize && window.__lenis.resize(); }, 250); });
+}

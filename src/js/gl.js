@@ -66,6 +66,7 @@ const DUST_FS = `precision mediump float;varying float al;void main(){float r=le
 export function createHero(canvas, urls, { mobile = false, onReady } = {}) {
   const gl = ctx(canvas, { alpha: false });
   if (!gl) return null;
+  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); dead = true; canvas.classList.remove("on"); document.documentElement.classList.remove("gl-hero"); });
   const pp = gl.prog(HERO_VS, HERO_FS), pb = gl.prog(BG_VS, BG_FS), pd = gl.prog(DUST_VS, DUST_FS);
   const g = grid(gl, mobile ? 10 : 20);
   const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
@@ -128,9 +129,10 @@ c+=vec3(.8,.66,.4)*inf*.06;
 float m=smoothstep(reveal-.08,reveal,(1.-vUv.y)*.8+fbm(vUv*3.)*.25);
 float a=1.-m;gl_FragColor=vec4(c*a,a);}`;
 
-export function createPlanes(canvas) {
+export function createPlanes(canvas, onLost) {
   const gl = ctx(canvas);
   if (!gl) return null;
+  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); dead = true; items.forEach((it) => it.el.classList.remove("gl-ready")); items = []; canvas.style.display = "none"; onLost && onLost(); });
   const pr = gl.prog(PL_VS, PL_FS), g = grid(gl, 24);
   const dpr = Math.min(devicePixelRatio || 1, 1.5);
   let items = [], raf = 0, t0 = performance.now(), lastY = scrollY, vel = 0, mx = -1, my = -1, dead = false;
@@ -193,6 +195,7 @@ float a=clamp(cov+glow*.9,0.,1.);gl_FragColor=vec4(c*a,a);}`;
 export function createWipe(canvas) {
   const gl = ctx(canvas);
   if (!gl) return null;
+  let lost = false; canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; canvas.classList.remove("on"); });
   const pr = gl.prog(BG_VS.replace("uv0*2.-1.", "uv0*2.-1."), WIPE_FS);
   const q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
   const dpr = Math.min(devicePixelRatio || 1, 1.25);
@@ -208,5 +211,5 @@ export function createWipe(canvas) {
     const step = (now) => { const k = Math.min(1, (now - s) / ms); draw(from + (to - from) * ease(k), now / 1000); if (k < 1) requestAnimationFrame(step); else { if (to >= 2) { canvas.classList.remove("on"); gl.clear(gl.COLOR_BUFFER_BIT); } res(); } };
     requestAnimationFrame(step);
   });
-  return { cover: () => run(0, 1, 750), reveal: () => run(1, 2, 900) };
+  return { get lost() { return lost; }, cover: () => run(0, 1, 750), reveal: () => run(1, 2, 900) };
 }
