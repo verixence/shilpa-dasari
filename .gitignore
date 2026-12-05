@@ -7,3 +7,5 @@ ADMIN-CREDENTIAL.txt
 test-results/
 tests/out/
 .DS_Store
+.vercel
+.env*
