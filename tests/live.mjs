@@ -69,7 +69,9 @@ ok("hero copy + CTAs exact", hero.h1 === "Creating Stories That Make Brands Unfo
 await p.goto(BASE + "/portfolio", { waitUntil: "networkidle" });
 await p.waitForSelector(".card", { timeout: 15000 }).catch(() => {});
 const cardsAll = await p.locator(".card").count();
-const imgOk = await p.evaluate(() => { const i = document.querySelector(".card img"); return i ? i.complete && i.naturalWidth > 0 : false; });
+await p.evaluate(() => document.querySelector(".card")?.scrollIntoView({ block: "center" }));
+const imgOk = await p.waitForFunction(() => { const i = document.querySelector(".card img"); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 15000 }).then(() => true).catch(() => false);
+await p.evaluate(() => scrollTo(0, 0));
 await p.click("[data-filter=beauty-wellness]"); const cardsBeauty = await p.locator(".card").count();
 await p.click("[data-filter=travel]"); const cardsTravel = await p.locator(".card").count();
 ok("admin upload appears on public portfolio", cardsAll >= 1 && imgOk, `cards ${cardsAll}, image loaded ${imgOk}`);
