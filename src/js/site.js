@@ -1,321 +1,382 @@
-
+// Core: SPA router with shader wipe, preloader, data rendering, forms, portfolio, 3D carousel, reels.
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CAT = { "brand-campaigns": "Brand campaigns", "ugc-videos": "UGC videos", "fashion-lifestyle": "Fashion & lifestyle", "beauty-wellness": "Beauty & wellness", "food-hospitality": "Food & hospitality", "product-photography": "Product photography", travel: "Travel experiences", "cinematic-reels": "Cinematic reels" };
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const FINE = matchMedia("(pointer: fine)").matches && matchMedia("(hover: hover)").matches;
+const MOBILE = !FINE || innerWidth < 900;
+const root = document.documentElement;
+if (!REDUCED) root.classList.add("js-motion");
 
-// header + menu
-const hdr = $("#hdr");
-const onScroll = () => hdr && hdr.classList.toggle("is-solid", window.scrollY > 20);
-onScroll(); window.addEventListener("scroll", onScroll, { passive: true });
-const burger = $("#burger"), mnav = $("#mnav");
-function setMenu(open) {
-  burger.setAttribute("aria-expanded", String(open)); burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-  mnav.classList.toggle("open", open); document.body.classList.toggle("lock", open); hdr.classList.toggle("is-solid", open || window.scrollY > 20);
+let DATA = null, MANI = null, MEDIA = [], REELS = [];
+let GL = null, planes = null, wipe = null, motion = null, hero = null, pageCleanup = [];
+
+// ---------------------------------------------------------------- data
+const dataReady = Promise.all([
+  fetch("/api/site").then((r) => (r.ok ? r.json() : Promise.reject())).catch(() => ({ settings: { instagram: "https://www.instagram.com/shilpa_dasari/" }, portfolio: [], collaborations: [], testimonials: [] })),
+  fetch("/media/manifest.json").then((r) => r.json()).catch(() => ({ items: [], profile: {} })),
+]).then(([d, m]) => { DATA = d; MANI = m; buildMedia(); return d; });
+
+const isVideo = (m) => m && /^video\//.test(m.type || "");
+function buildMedia() {
+  const real = [], ph = [];
+  for (const p of DATA.portfolio || []) {
+    const img = (p.media || []).find((m) => !isVideo(m)), vid = (p.media || []).find(isVideo);
+    if (!img && !vid && !p.reelUrl) continue;
+    real.push({ id: p.id, pid: p.id, title: p.title || p.brand || "", brand: p.brand || "", category: p.category, img: img ? img.url : "", video: vid ? { mp4: vid.url, type: vid.type } : null, reelUrl: p.reelUrl || "", placeholder: false });
+  }
+  for (const it of MANI.items || []) {
+    const e = { id: it.id, title: it.caption || "", caption: it.caption || "", alt: it.alt || "", category: it.category || "", permalink: it.permalink || "", placeholder: !!it.placeholder,
+      img: it.image ? it.image.webp[0] : it.video ? it.video.poster : "", imgL: it.image ? it.image.webp[1] : "", avif: it.image ? it.image.avif : null, video: it.video ? { mp4: it.video.mp4, webm: it.video.webm, poster: it.video.poster } : null };
+    (it.placeholder ? ph : real).push(e);
+  }
+  MEDIA = real.length >= 8 ? real : [...real, ...ph];
+  REELS = [...real.filter((x) => x.video || x.reelUrl), ...(real.filter((x) => x.video || x.reelUrl).length >= 3 ? [] : ph.filter((x) => x.video))];
 }
-burger && burger.addEventListener("click", () => setMenu(burger.getAttribute("aria-expanded") !== "true"));
-mnav && mnav.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
+
+// ---------------------------------------------------------------- helpers
+function waLink(num, text) { const n = String(num || "").replace(/\D/g, ""); return n ? `https://wa.me/${n}${text ? `?text=${encodeURIComponent(text)}` : ""}` : ""; }
+const mediaTag = (m, eager) => isVideo(m) ? `<video src="${esc(m.url)}#t=0.1" muted playsinline loop preload="metadata"></video>` : `<img src="${esc(m.url)}" alt="${esc(m.name || "")}" loading="${eager ? "eager" : "lazy"}" decoding="async">`;
+const empty = (t, p) => `<div class="empty"><span class="orn">✦</span><h3>${t}</h3><p>${p}</p></div>`;
+const imgOf = (e, sizes = "(max-width:760px) 90vw, 40vw") => e.avif ? `<picture><source type="image/avif" srcset="${e.avif[0]} 800w, ${e.avif[1]} 1600w" sizes="${sizes}"><img src="${e.img}" srcset="${e.img} 800w, ${e.imgL} 1600w" sizes="${sizes}" alt="${esc(e.alt || e.title)}" loading="lazy" decoding="async"></picture>` : `<img src="${esc(e.img)}" alt="${esc(e.alt || e.title)}" loading="lazy" decoding="async">`;
+const gfig = (e, sizes) => `<figure class="gimg" data-gl data-gl-src="${esc(e.img)}">${e.img ? imgOf(e, sizes) : '<span class="card__ph">✦</span>'}${e.placeholder ? '<span class="pv">Preview imagery</span>' : ""}</figure>`;
+
+// ---------------------------------------------------------------- global chrome
+const menuBtn = $("#menuBtn");
+function setMenu(open) {
+  root.classList.toggle("menu-open", open); menuBtn.setAttribute("aria-expanded", String(open)); $(".menu-btn__t", menuBtn).textContent = open ? "Close" : "Menu";
+  document.body.classList.toggle("lock", open); if (window.__lenis) open ? window.__lenis.stop() : window.__lenis.start();
+}
+menuBtn.addEventListener("click", () => setMenu(!root.classList.contains("menu-open")));
+$$(".menu__list li").forEach((li, i) => li.firstElementChild.style.setProperty("--i", i));
+$$(".menu__list a").forEach((a) => a.addEventListener("mouseenter", () => { const im = $(".menu__img img"); if (im && a.dataset.img) im.src = a.dataset.img; }));
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") { setMenu(false); closeModal(); } });
 
-// reveal
-const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } }), { rootMargin: "0px 0px -8% 0px" }) : null;
-const observe = (root = document) => $$(".rv:not(.in)", root).forEach((el) => (io ? io.observe(el) : el.classList.add("in")));
-observe();
-
-// media helpers
-const isVideo = (m) => m && /^video\//.test(m.type || "");
-const mediaTag = (m, cls = "", eager = false) => isVideo(m)
-  ? `<video class="${cls}" src="${esc(m.url)}#t=0.1" muted playsinline loop preload="metadata" aria-label="${esc(m.name || "Video")}"></video>`
-  : `<img class="${cls}" src="${esc(m.url)}" alt="${esc(m.name || "")}" loading="${eager ? "eager" : "lazy"}" decoding="async">`;
-const empty = (title, text) => `<div class="empty"><span class="orn">✦</span><h3>${title}</h3><p>${text}</p></div>`;
-
-let DATA = null;
-async function load() {
-  try {
-    const r = await fetch("/api/site", { headers: { accept: "application/json" } });
-    if (!r.ok) throw new Error();
-    DATA = await r.json();
-  } catch { DATA = { settings: { instagram: "https://www.instagram.com/shilpa_dasari/" }, portfolio: [], collaborations: [], testimonials: [], offline: true }; }
-  render();
-}
-
-function waLink(num, text) {
-  const n = String(num || "").replace(/\D/g, "");
-  return n ? `https://wa.me/${n}${text ? `?text=${encodeURIComponent(text)}` : ""}` : "";
-}
-
-function render() {
+function applySettings() {
   const s = DATA.settings || {};
-  // GA4 (only when configured in admin or GA4_ID env)
   if (s.ga4Id && /^G-[A-Z0-9]+$/i.test(s.ga4Id) && !window.gtag) {
     const sc = document.createElement("script"); sc.async = true; sc.src = `https://www.googletagmanager.com/gtag/js?id=${s.ga4Id}`; document.head.appendChild(sc);
     window.dataLayer = window.dataLayer || []; window.gtag = function () { window.dataLayer.push(arguments); }; window.gtag("js", new Date()); window.gtag("config", s.ga4Id);
   }
-  // WhatsApp
-  const wa = $("#wa");
-  if (wa && s.whatsapp) { wa.href = waLink(s.whatsapp, "Hello Shilpa, I'd like to discuss a brand collaboration."); wa.classList.add("show"); }
-  // footer + contact socials
-  const socials = [["instagram", "Instagram"], ["facebook", "Facebook"], ["youtube", "YouTube"], ["linkedin", "LinkedIn"], ["threads", "Threads"], ["x", "X"], ["pinterest", "Pinterest"]].filter(([k]) => s[k] && /^https?:\/\//.test(s[k]));
-  const fc = $("#ftr-connect");
-  if (fc) {
-    const extra = [];
-    if (s.email) extra.push(`<li><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></li>`);
-    if (s.whatsapp) extra.push(`<li><a href="${waLink(s.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a></li>`);
-    socials.filter(([k]) => k !== "instagram").forEach(([k, l]) => extra.push(`<li><a href="${esc(s[k])}" target="_blank" rel="noopener">${l}</a></li>`));
-    fc.insertAdjacentHTML("afterbegin", extra.join(""));
-  }
-  const cl = $("[data-contact]");
+  const wa = $("#wa"); if (wa && s.whatsapp) { wa.href = waLink(s.whatsapp, "Hello Shilpa, I'd like to discuss a brand collaboration."); wa.classList.add("show"); }
+  const socials = [["facebook", "Facebook"], ["youtube", "YouTube"], ["linkedin", "LinkedIn"], ["threads", "Threads"], ["x", "X"], ["pinterest", "Pinterest"]].filter(([k]) => s[k] && /^https?:\/\//.test(s[k]));
+  const extra = [];
+  if (s.email) extra.push(`<li><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></li>`);
+  if (s.whatsapp) extra.push(`<li><a href="${waLink(s.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a></li>`);
+  socials.forEach(([k, l]) => extra.push(`<li><a href="${esc(s[k])}" target="_blank" rel="noopener">${l}</a></li>`));
+  const fc = $("#ftr-connect"); if (fc && !fc.dataset.done) { fc.dataset.done = 1; fc.insertAdjacentHTML("beforeend", extra.join("")); }
+  const mc = $("[data-menu-contact]"); if (mc) mc.innerHTML = [s.email && `<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>`, s.whatsapp && `<a href="${waLink(s.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>`].filter(Boolean).join("<br>");
+  applySettings.socials = socials;
+}
+
+// ---------------------------------------------------------------- page renderers
+function renderPage(main) {
+  const s = DATA.settings || {};
+  const cl = $("[data-contact]", main);
   if (cl) {
     const rows = [];
     if (s.whatsapp) rows.push(`<a href="${waLink(s.whatsapp, "Hello Shilpa, I'd like to discuss a brand collaboration.")}" target="_blank" rel="noopener"><small>WhatsApp</small><span>Chat on WhatsApp</span></a>`);
     if (s.email) rows.push(`<a href="mailto:${esc(s.email)}"><small>Email</small><span>${esc(s.email)}</span></a>`);
-    socials.filter(([k]) => k !== "instagram").forEach(([k, l]) => rows.push(`<a href="${esc(s[k])}" target="_blank" rel="noopener"><small>${l}</small><span>${l} profile</span></a>`));
+    (applySettings.socials || []).forEach(([k, l]) => rows.push(`<a href="${esc(s[k])}" target="_blank" rel="noopener"><small>${l}</small><span>${l} profile</span></a>`));
     cl.insertAdjacentHTML("beforeend", rows.join(""));
   }
-  // hero + portrait
-  const hero = $('[data-slot="hero"]');
-  if (hero && (s.heroVideo || s.heroImage)) {
-    const ph = $(".frame__ph", hero); if (ph) ph.remove();
-    hero.insertAdjacentHTML("afterbegin", s.heroVideo ? `<video src="${esc(s.heroVideo.url)}" autoplay muted loop playsinline ${s.heroImage ? `poster="${esc(s.heroImage.url)}"` : ""} aria-label="Shilpa Dasari introduction video"></video>` : `<img src="${esc(s.heroImage.url)}" alt="Shilpa Dasari" fetchpriority="high">`);
-  }
-  const por = $('[data-slot="portrait"]');
+  const por = $('[data-slot="portrait"]', main);
   const portrait = s.portrait || s.heroImage;
-  if (por && portrait) { const ph = $(".frame__ph", por); if (ph) ph.remove(); por.insertAdjacentHTML("afterbegin", `<img src="${esc(portrait.url)}" alt="Portrait of Shilpa Dasari" loading="lazy">`); }
-  const bio = $("[data-bio]");
-  if (bio && s.aboutBio) bio.innerHTML = s.aboutBio.split(/\n{2,}/).map((p, i) => `<p class="${i ? "muted" : "lead"}">${esc(p)}</p>`).join("");
-  const mki = $("[data-mk-intro]");
-  if (mki && s.mediaKitIntro) mki.innerHTML = s.mediaKitIntro.split(/\n{2,}/).map((p, i) => `<p class="${i ? "muted" : "lead"}">${esc(p)}</p>`).join("");
-  // stats (only verified, admin-entered)
-  const st = $("[data-stats]");
+  if (por && portrait) por.innerHTML = `<figure class="gimg" data-gl data-gl-src="${esc(portrait.url)}"><img src="${esc(portrait.url)}" alt="Portrait of Shilpa Dasari" loading="lazy"></figure>`;
+  const bio = $("[data-bio]", main);
+  const bioText = s.aboutBio || (MANI.profile && MANI.profile.bio) || "";
+  if (bio && bioText) bio.innerHTML = bioText.split(/\n{2,}/).map((p, i) => `<p class="${i ? "" : "lead"}">${esc(p)}</p>`).join("");
+  const mki = $("[data-mk-intro]", main);
+  if (mki && s.mediaKitIntro) mki.innerHTML = s.mediaKitIntro.split(/\n{2,}/).map((p, i) => `<p class="${i ? "" : "lead"}">${esc(p)}</p>`).join("");
+  const st = $("[data-stats]", main);
   if (st) {
     const x = s.stats;
     const items = x ? [["Instagram followers", x.followers], ["Average reach", x.avgReach], ["Engagement", x.engagement]].filter(([, v]) => v) : [];
     st.innerHTML = items.length || (x && x.demographics)
-      ? `${items.length ? `<div class="stats">${items.map(([l, v]) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join("")}</div>` : ""}${x.demographics ? `<p class="notice" style="margin-top:22px;white-space:pre-line"><strong>Audience demographics</strong><br>${esc(x.demographics)}</p>` : ""}${x.asOf ? `<p class="muted" style="font-size:13px;margin-top:12px">Figures as of ${esc(x.asOf)}.</p>` : ""}`
+      ? `${items.length ? `<div class="stats">${items.map(([l, v]) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join("")}</div>` : ""}${x.demographics ? `<p class="notice" style="white-space:pre-line"><strong>Audience demographics</strong><br>${esc(x.demographics)}</p>` : ""}${x.asOf ? `<p class="muted" style="font-size:13px;margin-top:12px">Figures as of ${esc(x.asOf)}.</p>` : ""}`
       : empty("Shared in the full media kit", "Follower count, average reach, engagement and audience demographics are included in the media kit and published here once verified.");
   }
-  const ph = $("[data-photos]");
-  if (ph) ph.innerHTML = (s.photos || []).length ? `<div class="photos">${s.photos.map((m) => mediaTag(m)).join("")}</div>` : `<div class="photos">${'<div class="ph"></div>'.repeat(4)}</div><p class="muted" style="margin-top:16px;font-size:14px">Professional photographs will appear here once published.</p>`;
-  renderPortfolio(); renderFeatured(); renderCollabs(); renderReels();
-  observe();
-  window.dispatchEvent(new Event("sd:content"));
+  const ph = $("[data-photos]", main);
+  if (ph) ph.innerHTML = (s.photos || []).length ? `<div class="photos">${s.photos.map((m) => `<figure class="gimg" data-gl data-gl-src="${esc(m.url)}">${mediaTag(m)}</figure>`).join("")}</div>` : `<div class="photos">${MEDIA.filter((m) => m.img).slice(0, 4).map((e) => gfig(e, "25vw")).join("")}</div><p class="muted" style="margin-top:16px;font-size:14px">Professional photographs will appear here once published.</p>`;
+  renderWork(main); renderPortfolio(main); renderCollabs(main); renderCylinder(main); renderReelRow(main);
 }
 
-function card(p) {
-  const m = (p.media || [])[0];
-  const thumb = m ? mediaTag(m) : `<span class="card__ph">✦</span>`;
-  const vid = (p.media || []).some(isVideo) || p.reelUrl || p.videoUrl;
-  return `<button type="button" class="card rv" data-id="${esc(p.id)}" data-cursor="View" data-tilt-host aria-label="${esc(p.title || p.brand || "Portfolio item")}"><span class="card__3d" data-tilt="6"><span class="card__plate" aria-hidden="true"></span><span class="card__in">${thumb}</span>${vid ? '<span class="card__play" aria-hidden="true">▶</span>' : ""}<span class="card__meta"><small>${esc(CAT[p.category] || "")}${p.brand ? ` · ${esc(p.brand)}` : ""}</small><h3>${esc(p.title || p.brand || "")}</h3></span></span></button>`;
+function renderWork(main) {
+  const host = $("[data-work]", main); if (!host) return;
+  host.innerHTML = MEDIA.filter((m) => m.img).slice(0, 6).map((e) => `<button type="button" class="witem" data-media="${esc(e.id)}" data-cursor="View"><span class="witem__m"><span>${esc(CAT[e.category] || "Portfolio")}</span><span>${e.placeholder ? "Preview" : esc(e.brand || "")}</span></span>${gfig(e)}<span class="witem__t">${esc(e.title)}</span></button>`).join("");
+  $$(".witem", host).forEach((b) => b.addEventListener("click", () => openMedia(b.dataset.media)));
 }
-const PH_SET = [["Brand campaigns", "tall"], ["Cinematic reels", ""], ["Fashion & lifestyle", "wide"], ["Beauty & wellness", ""], ["Food & hospitality", "tall"], ["Travel experiences", ""]];
-const placeholders = (title, text) => `<div class="pgal" aria-hidden="true">${PH_SET.map(([l, k], i) => `<div class="pframe pframe--${k || "std"} rv" style="--i:${i}" data-tilt-host><div class="pframe__3d" data-tilt="5"><span class="pframe__plate"></span><span class="pframe__in"><span class="pframe__n">0${i + 1}</span><span class="pframe__l">${l}</span><span class="pframe__s">Coming soon</span></span></div></div>`).join("")}</div>${empty(title, text)}`;
 
 let filter = (location.hash.match(/^#cat=([\w-]+)/) || [])[1] || "all";
-function renderPortfolio() {
-  const host = $("[data-portfolio]");
-  if (!host) return;
-  $$(".filters button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filter === filter)));
-  const list = DATA.portfolio.filter((p) => filter === "all" || p.category === filter);
+function card(p) {
+  const m = (p.media || [])[0];
+  const vid = (p.media || []).some(isVideo) || p.reelUrl || p.videoUrl;
+  const src = m && !isVideo(m) ? m.url : "";
+  return `<button type="button" class="card" data-id="${esc(p.id)}" data-cursor="View" aria-label="${esc(p.title || p.brand || "Portfolio item")}"><span class="card__media gimg"${src ? ` data-gl data-gl-src="${esc(src)}"` : ""}>${m ? mediaTag(m) : '<span class="card__ph">✦</span>'}${vid ? '<span class="card__play" aria-hidden="true">▶</span>' : ""}</span><span class="card__meta"><small>${esc(CAT[p.category] || "")}${p.brand ? ` · ${esc(p.brand)}` : ""}</small><h3>${esc(p.title || p.brand || "")}</h3></span></button>`;
+}
+function renderPortfolio(main) {
+  const host = $("[data-portfolio]", main); if (!host) return;
+  $$(".filters button", main).forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.filter === filter)); b.onclick = () => { filter = b.dataset.filter; history.replaceState(history.state, "", filter === "all" ? location.pathname : `#cat=${filter}`); renderPortfolio(main); }; });
+  const list = (DATA.portfolio || []).filter((p) => filter === "all" || p.category === filter);
+  const phs = MEDIA.filter((m) => m.placeholder && m.img && (filter === "all" || m.category === filter));
   host.innerHTML = list.length ? `<div class="grid">${list.map(card).join("")}</div>`
-    : DATA.portfolio.length ? empty("Nothing here yet", "New work in this category will appear soon. Explore another category or view all work.")
-    : placeholders("The portfolio is being curated", "Selected campaigns, UGC and cinematic reels will be published here soon. Meanwhile, explore the latest content on Instagram.");
-  bindCards(host); observe(host);
-  window.dispatchEvent(new Event("sd:content"));
-}
-function renderFeatured() {
-  const host = $("[data-featured]");
-  if (!host) return;
-  const list = DATA.portfolio.slice(0, 6);
-  host.innerHTML = list.length ? `<div class="grid">${list.map(card).join("")}</div>` : placeholders("Selected work, coming soon", "Brand campaigns, UGC and cinematic reels will be showcased here as they're published.");
-  bindCards(host);
-}
-$$(".filters button").forEach((b) => b.addEventListener("click", () => {
-  filter = b.dataset.filter; history.replaceState(null, "", filter === "all" ? location.pathname : `#cat=${filter}`); renderPortfolio();
-}));
-function bindCards(host) {
+    : (DATA.portfolio || []).length ? empty("Nothing here yet", "New work in this category will appear soon. Explore another category or view all work.")
+    : `<div class="grid">${phs.map((e) => `<div class="pcard" data-media="${esc(e.id)}">${gfig(e)}<span class="card__meta"><small>${esc(CAT[e.category] || "")}</small><h3>${esc(e.title)}</h3></span></div>`).join("")}</div>${empty("The portfolio is being curated", "Selected campaigns, UGC and cinematic reels will be published here soon. The images above are preview imagery until her own work is added.")}`;
   $$(".card", host).forEach((c) => c.addEventListener("click", () => openItem(c.dataset.id)));
-  $$(".card video", host).forEach((v) => { const c = v.closest(".card"); c.addEventListener("mouseenter", () => v.play().catch(() => {})); c.addEventListener("mouseleave", () => v.pause()); });
+  if (planes) planes.scan(host);
 }
 
-// modal
-const modal = $("#modal");
-let lastFocus = null;
-function igEmbed(url) {
-  const m = String(url || "").match(/instagram\.com\/(?:[\w.]+\/)?(reel|p|tv)\/([\w-]+)/);
-  return m ? `<div class="ig-embed"><iframe src="https://www.instagram.com/${m[1]}/${m[2]}/embed" title="Instagram post" loading="lazy" style="width:100%;min-height:620px;border:0;background:#fff" allowfullscreen></iframe></div>` : "";
-}
-function videoEmbed(url) {
-  const yt = String(url || "").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{6,})/);
-  if (yt) return `<iframe src="https://www.youtube-nocookie.com/embed/${yt[1]}" title="Video" loading="lazy" style="width:100%;aspect-ratio:16/9;border:0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
-  const vm = String(url || "").match(/vimeo\.com\/(\d+)/);
-  if (vm) return `<iframe src="https://player.vimeo.com/video/${vm[1]}" title="Video" loading="lazy" style="width:100%;aspect-ratio:16/9;border:0" allowfullscreen></iframe>`;
-  return "";
-}
-function openItem(id) {
-  const p = DATA.portfolio.find((x) => x.id === id);
-  if (!p || !modal) return;
-  lastFocus = document.activeElement;
-  const media = (p.media || []).map((m) => isVideo(m) ? `<video src="${esc(m.url)}" controls playsinline preload="metadata"></video>` : `<img src="${esc(m.url)}" alt="${esc(p.title || "")}">`).join("") + videoEmbed(p.videoUrl) + igEmbed(p.reelUrl);
-  const url = `${location.origin}/portfolio#cat=${p.category || "all"}`;
-  const text = `${p.title || p.brand || "Portfolio"} — Shilpa Dasari`;
-  $(".modal__body", modal).innerHTML = `<div class="modal__media">${media || '<div class="card__ph" style="position:relative;aspect-ratio:4/5">✦</div>'}</div>
-  <div class="modal__info"><span class="eyebrow">${esc(CAT[p.category] || "Portfolio")}</span><h3 style="font-size:34px">${esc(p.title || p.brand || "")}</h3>
-  <dl>${p.brand ? `<div><dt>Brand</dt><dd>${esc(p.brand)}</dd></div>` : ""}${p.objective ? `<div><dt>Campaign objective</dt><dd>${esc(p.objective)}</dd></div>` : ""}${p.description ? `<div><dt>About</dt><dd>${esc(p.description)}</dd></div>` : ""}${p.results ? `<div><dt>Campaign results</dt><dd>${esc(p.results)}</dd></div>` : ""}</dl>
-  <div class="share"><button type="button" data-share>Share</button><a href="https://wa.me/?text=${encodeURIComponent(text + " " + url)}" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}" target="_blank" rel="noopener">LinkedIn</a><a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}" target="_blank" rel="noopener">X</a></div></div>`;
-  const sb = $("[data-share]", modal);
-  sb.addEventListener("click", async () => { try { if (navigator.share) await navigator.share({ title: text, url }); else { await navigator.clipboard.writeText(url); sb.textContent = "Link copied"; } } catch {} });
-  modal.classList.add("open"); document.body.classList.add("lock"); $(".modal__x", modal).focus();
-}
-function closeModal() {
-  if (!modal || !modal.classList.contains("open")) return;
-  modal.classList.remove("open"); document.body.classList.remove("lock"); $$("video", modal).forEach((v) => v.pause());
-  $(".modal__body", modal).innerHTML = ""; lastFocus && lastFocus.focus();
-}
-if (modal) { $(".modal__x", modal).addEventListener("click", closeModal); modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); }); }
-
-function renderCollabs() {
-  const host = $("[data-collabs]");
+function renderCollabs(main) {
+  const host = $("[data-collabs]", main);
   if (host) {
     const list = DATA.collaborations || [];
     const logos = list.filter((c) => c.logo);
-    const lh = $("[data-logos]");
-    if (lh) lh.innerHTML = logos.length ? `<div class="logos" style="margin-bottom:50px">${logos.map((c) => `<div><img src="${esc(c.logo.url)}" alt="${esc(c.brand)} logo" loading="lazy"></div>`).join("")}</div>` : "";
-    host.innerHTML = list.length ? list.map((c) => `<article class="collab rv"><div>${c.photos && c.photos.length ? `<div class="collab__ph">${c.photos.slice(0, 4).map((m) => mediaTag(m)).join("")}</div>` : ""}${videoEmbed(c.videoUrl) || igEmbed(c.videoUrl)}</div>
-      <div><span class="eyebrow">${esc(c.category || "Collaboration")}</span><h3 style="font-size:36px;margin:14px 0 18px">${esc(c.brand)}</h3>${c.highlights ? `<p style="white-space:pre-line">${esc(c.highlights)}</p>` : ""}${c.verifiedStats ? `<p class="notice" style="white-space:pre-line"><strong>Verified results</strong><br>${esc(c.verifiedStats)}</p>` : ""}</div></article>`).join("")
+    const lh = $("[data-logos]", main);
+    if (lh) lh.innerHTML = logos.length ? `<div class="logos">${logos.map((c) => `<div><img src="${esc(c.logo.url)}" alt="${esc(c.brand)} logo" loading="lazy"></div>`).join("")}</div>` : "";
+    host.innerHTML = list.length ? list.map((c) => `<article class="collab" data-fade><div>${c.photos && c.photos.length ? `<div class="collab__ph">${c.photos.slice(0, 4).map((m) => mediaTag(m)).join("")}</div>` : ""}${videoEmbed(c.videoUrl) || igEmbed(c.videoUrl)}</div>
+      <div><span class="eyebrow">${esc(c.category || "Collaboration")}</span><h3 style="font-size:40px;margin:14px 0 18px">${esc(c.brand)}</h3>${c.highlights ? `<p style="white-space:pre-line">${esc(c.highlights)}</p>` : ""}${c.verifiedStats ? `<p class="notice" style="white-space:pre-line"><strong>Verified results</strong><br>${esc(c.verifiedStats)}</p>` : ""}</div></article>`).join("")
       : empty("Collaborations are published once confirmed", "Only collaborations confirmed and approved by the brands are showcased here. Interested in becoming one of them?") + `<div class="btns" style="justify-content:center;margin-top:24px"><a class="btn btn--solid" href="/work-with-me#enquiry">Collaborate With Me</a></div>`;
   }
-  const th = $("[data-testimonials]");
-  if (th) th.innerHTML = (DATA.testimonials || []).length ? `<div class="testis">${DATA.testimonials.map((t) => `<figure class="testi rv" style="margin:0"><blockquote>“${esc(t.quote)}”</blockquote><cite>${esc(t.author)}${t.role ? `, ${esc(t.role)}` : ""}${t.brand ? ` · ${esc(t.brand)}` : ""}</cite></figure>`).join("")}</div>`
+  const th = $("[data-testimonials]", main);
+  if (th) th.innerHTML = (DATA.testimonials || []).length ? `<div class="testis">${DATA.testimonials.map((t) => `<figure class="testi"><blockquote>“${esc(t.quote)}”</blockquote><cite>${esc(t.author)}${t.role ? `, ${esc(t.role)}` : ""}${t.brand ? ` · ${esc(t.brand)}` : ""}</cite></figure>`).join("")}</div>`
     : empty("Testimonials coming soon", "Brand testimonials are published here only after they are confirmed and approved.");
 }
 
+// 3D curved carousel (CSS 3D cylinder, drag + scroll + keys)
+function renderCylinder(main) {
+  const host = $("[data-cyl]", main); if (!host) return;
+  const ring = $(".cyl__ring", host);
+  let items = MEDIA.filter((m) => m.img); while (items.length && items.length < 12) items = items.concat(items);
+  items = items.slice(0, 14);
+  const n = items.length; if (!n) return;
+  const cw = Math.max(150, Math.min(330, innerWidth * (MOBILE ? 0.42 : 0.21)));
+  const R = Math.round((cw * 1.12) / (2 * Math.tan(Math.PI / n)));
+  host.style.setProperty("--cw", cw + "px");
+  ring.innerHTML = items.map((e, i) => `<button type="button" class="cyl__it" data-media="${esc(e.id)}" style="transform:rotateY(${(360 / n) * i}deg) translateZ(${R}px)" tabindex="-1" aria-label="${esc(e.title || "Post")}"><img src="${esc(e.img)}" alt="" loading="lazy" decoding="async"><span class="cyl__cap">${esc(e.placeholder ? "Preview · " + (e.title || "") : e.title || "")}</span></button>`).join("");
+  let rot = 0, target = 0, vel = 0, drag = null, raf = 0, vis = false, scrollRot = 0, dead = false;
+  const apply = () => { ring.style.transform = `translateZ(${-R}px) rotateX(-6deg) rotateY(${rot + scrollRot}deg)`; };
+  const tick = () => { raf = 0; if (dead) return; if (!drag && !REDUCED) target -= 0.06; rot += (target - rot) * 0.08; apply(); if (vis && !document.hidden) raf = requestAnimationFrame(tick); };
+  const io = new IntersectionObserver(([e]) => { vis = e.isIntersecting; if (vis && !raf) raf = requestAnimationFrame(tick); }); io.observe(host);
+  host.onpointerdown = (e) => { drag = { x: e.clientX, t: target, moved: false }; host.setPointerCapture && host.setPointerCapture(e.pointerId); };
+  host.onpointermove = (e) => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) drag.moved = true; target = drag.t + dx * 0.25; };
+  host.onpointerup = (e) => { const d = drag; drag = null; if (d && !d.moved) { const el = document.elementFromPoint(e.clientX, e.clientY); const it = el && el.closest(".cyl__it"); if (it) openMedia(it.dataset.media); } };
+  host.onpointercancel = () => (drag = null);
+  host.onkeydown = (e) => { if (e.key === "ArrowLeft") target += 360 / n; if (e.key === "ArrowRight") target -= 360 / n; };
+  host.__setScroll = (p) => { scrollRot = p * -120; if (!raf) apply(); };
+  apply();
+  pageCleanup.push(() => { dead = true; io.disconnect(); cancelAnimationFrame(raf); });
+}
+
+function renderReelRow(main) {
+  $$("[data-reelrow]", main).forEach((row) => {
+    row.innerHTML = REELS.map((e, i) => `<button type="button" class="rcard" data-reel="${i}" data-cursor="Play">${e.video ? `<video muted playsinline loop preload="none" poster="${esc(e.video.poster || e.img)}">${e.video.webm ? `<source src="${esc(e.video.webm)}" type="video/webm">` : ""}<source src="${esc(e.video.mp4)}" type="${esc(e.video.type || "video/mp4")}"></video>` : `<img src="${esc(e.img)}" alt="" loading="lazy">`}<span class="rcard__p" aria-hidden="true">▶</span><span class="rcard__c"><small>${e.placeholder ? "Preview loop" : esc(e.brand || CAT[e.category] || "Reel")}</small>${esc(e.title)}</span></button>`).join("") || empty("Reels coming soon", "Her reels will play here.");
+    $$(".rcard", row).forEach((c) => {
+      const v = $("video", c);
+      if (v && FINE) { c.addEventListener("mouseenter", () => v.play().catch(() => {})); c.addEventListener("mouseleave", () => v.pause()); }
+      c.addEventListener("click", () => openPlayer(+c.dataset.reel));
+    });
+  });
+  $$("[data-play-reels]", main).forEach((b) => b.addEventListener("click", () => openPlayer(0)));
+}
+function openPlayer(i) { import("./player.js").then((m) => m.openPlayer(REELS, i)); }
+function openMedia(id) {
+  const e = MEDIA.find((x) => x.id === id); if (!e) return;
+  if (e.pid && $("#modal")) return openItem(e.pid);
+  const ri = REELS.findIndex((x) => x.id === id);
+  if (ri >= 0) return openPlayer(ri);
+  import("./player.js").then((m) => m.openPlayer([e], 0));
+}
+
+// modal (portfolio detail)
+let lastFocus = null;
+function igEmbed(url) { const m = String(url || "").match(/instagram\.com\/(?:[\w.]+\/)?(reel|p|tv)\/([\w-]+)/); return m ? `<iframe src="https://www.instagram.com/${m[1]}/${m[2]}/embed" title="Instagram post" loading="lazy" style="width:100%;min-height:620px;border:0;background:#fff" allowfullscreen></iframe>` : ""; }
+function videoEmbed(url) {
+  const yt = String(url || "").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{6,})/);
+  if (yt) return `<iframe src="https://www.youtube-nocookie.com/embed/${yt[1]}" title="Video" loading="lazy" style="width:100%;aspect-ratio:16/9;border:0" allowfullscreen></iframe>`;
+  const vm = String(url || "").match(/vimeo\.com\/(\d+)/); if (vm) return `<iframe src="https://player.vimeo.com/video/${vm[1]}" title="Video" loading="lazy" style="width:100%;aspect-ratio:16/9;border:0" allowfullscreen></iframe>`;
+  return "";
+}
+function openItem(id) {
+  const modal = $("#modal"); const p = (DATA.portfolio || []).find((x) => x.id === id); if (!p || !modal) return;
+  lastFocus = document.activeElement;
+  const media = (p.media || []).map((m) => isVideo(m) ? `<video src="${esc(m.url)}" controls playsinline preload="metadata"></video>` : `<img src="${esc(m.url)}" alt="${esc(p.title || "")}">`).join("") + videoEmbed(p.videoUrl) + igEmbed(p.reelUrl);
+  const url = `${location.origin}/portfolio#cat=${p.category || "all"}`, text = `${p.title || p.brand || "Portfolio"} — Shilpa Dasari`;
+  $(".modal__body", modal).innerHTML = `<div class="modal__media">${media || '<div class="card__ph" style="position:relative;aspect-ratio:4/5">✦</div>'}</div><div class="modal__info"><span class="eyebrow">${esc(CAT[p.category] || "Portfolio")}</span><h3 style="font-size:36px">${esc(p.title || p.brand || "")}</h3><dl>${p.brand ? `<div><dt>Brand</dt><dd>${esc(p.brand)}</dd></div>` : ""}${p.objective ? `<div><dt>Campaign objective</dt><dd>${esc(p.objective)}</dd></div>` : ""}${p.description ? `<div><dt>About</dt><dd>${esc(p.description)}</dd></div>` : ""}${p.results ? `<div><dt>Campaign results</dt><dd>${esc(p.results)}</dd></div>` : ""}</dl>
+  <div class="share"><button type="button" data-share>Share</button><a href="https://wa.me/?text=${encodeURIComponent(text + " " + url)}" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}" target="_blank" rel="noopener">LinkedIn</a><a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}" target="_blank" rel="noopener">X</a></div></div>`;
+  const sb = $("[data-share]", modal);
+  sb.addEventListener("click", async () => { try { if (navigator.share) await navigator.share({ title: text, url }); else { await navigator.clipboard.writeText(url); sb.textContent = "Link copied"; } } catch {} });
+  modal.classList.add("open"); document.body.classList.add("lock"); window.__lenis && window.__lenis.stop(); $(".modal__x", modal).focus();
+}
+function closeModal() {
+  const modal = $("#modal"); if (!modal || !modal.classList.contains("open")) return;
+  modal.classList.remove("open"); document.body.classList.remove("lock"); window.__lenis && window.__lenis.start(); $$("video", modal).forEach((v) => v.pause()); $(".modal__body", modal).innerHTML = ""; lastFocus && lastFocus.focus();
+}
+function bindModal(main) { const modal = $("#modal", main); if (!modal) return; $(".modal__x", modal).addEventListener("click", closeModal); modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); }); }
+
 // forms
 function collect(form) {
-  const fields = {};
-  const fd = new FormData(form);
-  for (const [k, v] of fd.entries()) {
-    if (k === "upload" || k === "company_url") continue;
-    if (fields[k] !== undefined) fields[k] = [].concat(fields[k], v); else fields[k] = v;
-  }
-  $$('input[type=checkbox]', form).forEach((c) => { if (fields[c.name] !== undefined && !Array.isArray(fields[c.name])) fields[c.name] = [fields[c.name]]; });
+  const fields = {}; const fd = new FormData(form);
+  for (const [k, v] of fd.entries()) { if (k === "upload" || k === "company_url") continue; if (fields[k] !== undefined) fields[k] = [].concat(fields[k], v); else fields[k] = v; }
+  $$("input[type=checkbox]", form).forEach((c) => { if (fields[c.name] !== undefined && !Array.isArray(fields[c.name])) fields[c.name] = [fields[c.name]]; });
   return fields;
 }
-$$("input[type=file]").forEach((inp) => inp.addEventListener("change", () => {
-  const t = inp.parentElement.querySelector(".file__txt");
-  if (t && inp.files[0]) t.innerHTML = `<b>${esc(inp.files[0].name)}</b><br><small>${(inp.files[0].size / 1048576).toFixed(1)} MB · ready to upload</small>`;
-}));
-$$("form.form").forEach((form) => form.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const status = $(".form__status", form), btn = $("button[type=submit]", form);
-  status.className = "form__status";
-  const bad = $$("[required]", form).find((el) => !String(el.value).trim());
-  if (bad) { status.textContent = "Please fill in the required fields."; status.classList.add("err"); bad.focus(); return; }
-  const em = $("input[type=email]", form);
-  if (em && em.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em.value)) { status.textContent = "Please check the email address."; status.classList.add("err"); em.focus(); return; }
-  btn.disabled = true; const label = btn.textContent;
-  try {
-    const uploads = [];
-    const fi = $("input[type=file]", form);
-    if (fi && fi.files[0]) {
-      const file = fi.files[0];
-      if (file.size > 15 * 1024 * 1024) throw new Error("The file is larger than 15 MB. Please upload a smaller file or share a link instead.");
-      btn.textContent = "Uploading…";
-      const safe = file.name.replace(/[^\w.\-]+/g, "-").slice(-80) || "brief";
-      const { upload } = await import("@vercel/blob/client");
-      const b = await upload(`sd/inbox/${safe}`, file, { access: "private", handleUploadUrl: "/api/upload", contentType: file.type || undefined });
-      uploads.push({ pathname: b.pathname, name: file.name, type: file.type });
-    }
-    btn.textContent = "Sending…";
-    const r = await fetch("/api/enquiry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: form.dataset.kind, fields: collect(form), uploads, company_url: form.company_url ? form.company_url.value : "" }) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error || "Something went wrong. Please try again.");
-    const s = (DATA && DATA.settings) || {};
-    let extra = "";
-    if (form.dataset.kind === "mediakit") extra = j.download ? `<a class="btn btn--solid" href="${esc(j.download)}" data-mk-download>Download Media Kit</a>` : `<p class="muted">Shilpa's team will share the media kit with you shortly.</p>`;
-    if (s.whatsapp && form.dataset.kind !== "mediakit") extra += `<a class="btn btn--line" href="${waLink(s.whatsapp, `Hello Shilpa, I just sent an enquiry (ref ${j.id}).`)}" target="_blank" rel="noopener">Continue on WhatsApp</a>`;
-    form.innerHTML = `<div class="thanks"><span class="eyebrow">Reference ${esc(j.id)}</span><h3>Thank you.</h3><p class="muted">${esc(form.dataset.success)}</p><div class="btns" style="justify-content:center">${extra}</div></div>`;
-    if (window.gtag) window.gtag("event", "generate_lead", { form: form.dataset.kind });
-  } catch (err) {
-    status.textContent = err.message || "Something went wrong. Please try again."; status.classList.add("err");
-    btn.disabled = false; btn.textContent = label;
-  }
-}));
-
-// ---------- reels: 3D film strip ----------
-function renderReels() {
-  const host = $("[data-reels]");
-  if (!host) return;
-  const stage = $(".reels__stage", host);
-  const real = (DATA.portfolio || []).filter((p) => p.reelUrl || (p.media || []).some(isVideo) || ["cinematic-reels", "ugc-videos"].includes(p.category));
-  const items = real.length >= 3 ? real : [...real, ...Array.from({ length: 7 - real.length }, (_, i) => null)];
-  stage.innerHTML = items.map((p, i) => {
-    if (!p) return `<div class="reel reel--ph" style="--h:${i}"><span class="reel__perf" aria-hidden="true"></span><span class="reel__ring" aria-hidden="true">▶</span><span class="reel__cap"><small>Reel ${String(i + 1).padStart(2, "0")}</small>Coming soon</span></div>`;
-    const v = (p.media || []).find(isVideo), m = (p.media || [])[0];
-    const vis = v ? `<video src="${esc(v.url)}#t=0.1" muted playsinline loop preload="metadata"></video>` : m ? mediaTag(m) : "";
-    return `<button type="button" class="reel" data-id="${esc(p.id)}" data-cursor="Play" aria-label="${esc(p.title || p.brand || "Reel")}">${vis}<span class="reel__perf" aria-hidden="true"></span><span class="reel__ring" aria-hidden="true">▶</span><span class="reel__cap"><small>${esc(p.brand || CAT[p.category] || "Reel")}</small>${esc(p.title || "")}</span></button>`;
-  }).join("");
-  const cards = $$(".reel", stage), n = cards.length;
-  let i = Math.min(2, n - 1), timer = 0, hover = false;
-  const narrow = () => innerWidth < 700;
-  function layout() {
-    cards.forEach((c, k) => {
-      let o = k - i; if (o > n / 2) o -= n; if (o < -n / 2) o += n;
-      const a = Math.abs(o);
-      c.style.transform = `translate(-50%,-50%) translateX(${o * (narrow() ? 64 : 70)}%) translateZ(${-a * 170}px) rotateY(${-o * 26}deg)`;
-      c.style.zIndex = String(50 - a); c.style.opacity = a > 3 ? "0" : String(1 - a * 0.2);
-      c.classList.toggle("is-active", a === 0); c.setAttribute("aria-hidden", String(a !== 0)); c.tabIndex = a === 0 ? 0 : -1;
-      const vid = $("video", c); if (vid) a === 0 ? vid.play().catch(() => {}) : vid.pause();
-    });
-    const cnt = $(".reels__count", host.parentElement); if (cnt) cnt.textContent = `${String(i + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}`;
-  }
-  const go = (d) => { i = (i + d + n) % n; layout(); };
-  layout();
-  const sec = host.closest("section");
-  $("[data-reel-prev]", sec).onclick = () => go(-1); $("[data-reel-next]", sec).onclick = () => go(1);
-  host.onkeydown = (e) => { if (e.key === "ArrowLeft") go(-1); if (e.key === "ArrowRight") go(1); };
-  stage.onclick = (e) => {
-    const c = e.target.closest(".reel"); if (!c) return;
-    const k = cards.indexOf(c);
-    if (k !== i) { i = k; layout(); return; }
-    if (c.dataset.id) { if ($("#modal")) openItem(c.dataset.id); else location.href = "/portfolio#cat=cinematic-reels"; }
-  };
-  let sx = null;
-  host.onpointerdown = (e) => { sx = e.clientX; };
-  host.onpointerup = (e) => { if (sx !== null && Math.abs(e.clientX - sx) > 40) go(e.clientX < sx ? 1 : -1); sx = null; };
-  host.onmouseenter = () => (hover = true); host.onmouseleave = () => (hover = false);
-  if (!REDUCED) {
-    let vis = false;
-    new IntersectionObserver(([en]) => { vis = en.isIntersecting; }).observe(host);
-    clearInterval(timer); timer = setInterval(() => { if (vis && !hover && !document.hidden) go(1); }, 3800);
-  }
-  window.addEventListener("resize", layout, { passive: true });
+function bindForms(main) {
+  $$("input[type=file]", main).forEach((inp) => inp.addEventListener("change", () => { const t = inp.parentElement.querySelector(".file__txt"); if (t && inp.files[0]) t.innerHTML = `<b>${esc(inp.files[0].name)}</b><br><small>${(inp.files[0].size / 1048576).toFixed(1)} MB · ready to upload</small>`; }));
+  $$("form.form", main).forEach((form) => form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const status = $(".form__status", form), btn = $("button[type=submit]", form); status.className = "form__status";
+    const bad = $$("[required]", form).find((el) => !String(el.value).trim());
+    if (bad) { status.textContent = "Please fill in the required fields."; status.classList.add("err"); bad.focus(); return; }
+    const em = $("input[type=email]", form);
+    if (em && em.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em.value)) { status.textContent = "Please check the email address."; status.classList.add("err"); em.focus(); return; }
+    btn.disabled = true; const label = btn.textContent;
+    try {
+      const uploads = []; const fi = $("input[type=file]", form);
+      if (fi && fi.files[0]) {
+        const file = fi.files[0];
+        if (file.size > 15 * 1024 * 1024) throw new Error("The file is larger than 15 MB. Please upload a smaller file or share a link instead.");
+        btn.textContent = "Uploading…";
+        const safe = file.name.replace(/[^\w.\-]+/g, "-").slice(-80) || "brief";
+        const { upload } = await import("@vercel/blob/client");
+        const b = await upload(`sd/inbox/${safe}`, file, { access: "private", handleUploadUrl: "/api/upload", contentType: file.type || undefined });
+        uploads.push({ pathname: b.pathname, name: file.name, type: file.type });
+      }
+      btn.textContent = "Sending…";
+      const r = await fetch("/api/enquiry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: form.dataset.kind, fields: collect(form), uploads, company_url: form.company_url ? form.company_url.value : "" }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Something went wrong. Please try again.");
+      const s = (DATA && DATA.settings) || {}; let extra = "";
+      if (form.dataset.kind === "mediakit") extra = j.download ? `<a class="btn btn--solid" href="${esc(j.download)}" data-mk-download data-no-route>Download Media Kit</a>` : `<p class="muted">Shilpa's team will share the media kit with you shortly.</p>`;
+      if (s.whatsapp && form.dataset.kind !== "mediakit") extra += `<a class="btn btn--line" href="${waLink(s.whatsapp, `Hello Shilpa, I just sent an enquiry (ref ${j.id}).`)}" target="_blank" rel="noopener">Continue on WhatsApp</a>`;
+      form.innerHTML = `<div class="thanks"><span class="eyebrow">Reference ${esc(j.id)}</span><h3>Thank you.</h3><p class="muted">${esc(form.dataset.success)}</p><div class="btns" style="justify-content:center">${extra}</div></div>`;
+      if (window.gtag) window.gtag("event", "generate_lead", { form: form.dataset.kind });
+    } catch (err) { status.textContent = err.message || "Something went wrong. Please try again."; status.classList.add("err"); btn.disabled = false; btn.textContent = label; }
+  }));
 }
 
-// ---------- page transitions ----------
-const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const FINE = matchMedia("(pointer: fine)").matches;
-if (document.documentElement.classList.contains("is-arriving")) requestAnimationFrame(() => setTimeout(() => document.documentElement.classList.remove("is-arriving"), 60));
-window.addEventListener("pageshow", (e) => { if (e.persisted) document.documentElement.classList.remove("is-leaving", "is-arriving"); });
+// split text (chars & words) for kinetic type — runs once per element
+function splitChars(el) {
+  if (el.dataset.split || MOBILE || REDUCED) return; el.dataset.split = "1";
+  el.setAttribute("aria-label", el.textContent.replace(/\s+/g, " ").trim());
+  const walk = (node) => Array.from(node.childNodes).forEach((c) => {
+    if (c.nodeType === 3) {
+      const frag = document.createDocumentFragment();
+      c.textContent.split(/(\s+)/).forEach((w) => {
+        if (!w) return; if (/^\s+$/.test(w)) { frag.appendChild(document.createTextNode(" ")); return; }
+        const wd = document.createElement("span"); wd.className = "wd"; wd.setAttribute("aria-hidden", "true");
+        for (const ch of w) { const s = document.createElement("span"); s.className = "ch"; s.textContent = ch; wd.appendChild(s); }
+        frag.appendChild(wd);
+      });
+      c.replaceWith(frag);
+    } else if (c.nodeType === 1) walk(c);
+  });
+  walk(el);
+}
+function splitWords(el) {
+  if (el.dataset.split) return; el.dataset.split = "1";
+  el.innerHTML = el.textContent.split(/\s+/).map((w) => `<span class="wd">${esc(w)}</span>`).join(" ");
+}
+
+// fallback reveal (before/without GSAP)
+let fadeIO = null;
+function observeFades(main) {
+  fadeIO = fadeIO || new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); fadeIO.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+  $$("[data-fade]:not(.in)", main).forEach((el) => fadeIO.observe(el));
+}
+
+// ---------------------------------------------------------------- page lifecycle
+function initPage(first) {
+  const main = $("#main");
+  pageCleanup.forEach((f) => { try { f(); } catch {} }); pageCleanup = [];
+  $$("[data-chars]", main).forEach(splitChars);
+  $$("[data-words]", main).forEach(splitWords);
+  observeFades(main);
+  bindForms(main); bindModal(main);
+  dataReady.then(() => { applySettings(); renderPage(main); observeFades(main); if (planes) planes.scan(main); if (motion) motion.page(main, { first }); startHero(main); });
+  $$(".menu__list a").forEach((a) => a.removeAttribute("aria-current"));
+  $$(".menu__list a").forEach((a) => { if (a.getAttribute("href") === location.pathname) a.setAttribute("aria-current", "page"); });
+  if (location.hash && !location.hash.startsWith("#cat")) { const t = document.getElementById(location.hash.slice(1)); if (t) setTimeout(() => (window.__lenis ? window.__lenis.scrollTo(t, { offset: -80, immediate: true }) : t.scrollIntoView()), 50); }
+}
+
+function startHero(main) {
+  if (hero) { hero.destroy(); hero = null; }
+  const c = $(".hero__gl", main); if (!c || !GL || REDUCED) return;
+  const s = DATA.settings || {};
+  const urls = [...(s.heroImage ? [s.heroImage.url] : []), ...MEDIA.filter((m) => m.img).map((m) => (MOBILE ? m.img : m.imgL || m.img))].slice(0, MOBILE ? 6 : 9);
+  hero = GL.createHero(c, urls, { mobile: MOBILE, onReady: () => { c.classList.add("on"); root.classList.add("gl-hero"); } });
+  if (hero && motion) motion.bindHero(main, hero);
+  const idx = $("[data-hero-idx]", main); if (idx) idx.textContent = "01";
+}
+
+// ---------------------------------------------------------------- router (SPA, never hard reload)
+let busy = false;
+const cache = new Map();
+const fetchPage = (url) => { if (!cache.has(url)) cache.set(url, fetch(url, { headers: { "X-Requested-With": "sd-router" } }).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })); return cache.get(url); };
+async function wipeCover() { if (REDUCED) return; if (wipe) return wipe.cover(); const w = $(".wipe-css"); root.classList.add("wiping"); w.classList.remove("out"); w.classList.add("on"); await new Promise((r) => setTimeout(r, 700)); }
+async function wipeReveal() { if (REDUCED) return; if (wipe) return wipe.reveal(); const w = $(".wipe-css"); w.classList.add("out"); await new Promise((r) => setTimeout(r, 820)); w.classList.remove("on", "out"); root.classList.remove("wiping"); }
+async function navigate(url, { push = true } = {}) {
+  if (busy) return; busy = true;
+  const u = new URL(url, location.href);
+  try {
+    setMenu(false);
+    const [html] = await Promise.all([fetchPage(u.pathname), wipeCover()]);
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const next = doc.getElementById("main"); if (!next) throw new Error("no main");
+    if (planes) planes.clear(); if (motion) motion.leave(); if (hero) { hero.destroy(); hero = null; }
+    root.classList.remove("gl-hero");
+    $("#main").replaceWith(document.adoptNode(next));
+    document.title = doc.title;
+    for (const sel of ['meta[name="description"]', 'link[rel="canonical"]', 'meta[property="og:title"]', 'meta[property="og:url"]', 'meta[property="og:description"]']) { const a = $(sel), b = doc.querySelector(sel); if (a && b) a.replaceWith(b.cloneNode()); }
+    if (push) history.pushState({ sd: 1 }, "", u.pathname + u.search + u.hash);
+    filter = (u.hash.match(/^#cat=([\w-]+)/) || [])[1] || "all";
+    window.__lenis ? window.__lenis.scrollTo(0, { immediate: true }) : window.scrollTo(0, 0);
+    initPage(false);
+    if (window.gtag) window.gtag("event", "page_view", { page_path: u.pathname });
+    await wipeReveal();
+  } catch (e) { location.href = u.href; }
+  busy = false;
+}
 document.addEventListener("click", (e) => {
   const a = e.target.closest("a[href]");
-  if (!a || REDUCED || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === "_blank" || a.hasAttribute("download")) return;
-  const url = new URL(a.href, location.href);
-  if (url.origin !== location.origin || /^\/(api|admin)/.test(url.pathname) || (url.pathname === location.pathname && url.hash)) return;
-  e.preventDefault();
-  try { sessionStorage.setItem("sd-tr", "1"); } catch {}
-  document.documentElement.classList.add("is-leaving");
-  setTimeout(() => { location.href = url.href; }, 620);
+  if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === "_blank" || a.hasAttribute("download") || a.hasAttribute("data-no-route")) return;
+  const u = new URL(a.href, location.href);
+  if (u.origin !== location.origin || /^\/(api|admin|media|assets)/.test(u.pathname) || /\.\w+$/.test(u.pathname)) return;
+  if (u.pathname === location.pathname) {
+    if (u.hash) { const t = document.getElementById(u.hash.slice(1)); if (t) { e.preventDefault(); setMenu(false); window.__lenis ? window.__lenis.scrollTo(t, { offset: -80 }) : t.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth" }); } }
+    else { e.preventDefault(); setMenu(false); }
+    return;
+  }
+  e.preventDefault(); navigate(u.href);
 });
+document.addEventListener("pointerover", (e) => { const a = e.target.closest && e.target.closest("a[href^='/']"); if (a && !a.dataset.pf) { a.dataset.pf = 1; const p = new URL(a.href).pathname; if (!/^\/(api|admin|media|assets)/.test(p)) fetchPage(p).catch(() => cache.delete(p)); } }, { passive: true });
+history.replaceState({ sd: 1 }, "", location.href);
+addEventListener("popstate", () => navigate(location.href, { push: false }));
 
-// ---------- lazy cinematic layer ----------
-function idle(fn) { ("requestIdleCallback" in window) ? requestIdleCallback(fn, { timeout: 1800 }) : setTimeout(fn, 600); }
-function startCinematic() {
-  if (REDUCED) return;
-  const canvas = $(".hero__gl");
-  const mobile = !FINE || innerWidth < 760;
-  if (canvas) import("./hero-gl.js").then((m) => m.startHero(canvas, { mobile })).catch(() => {});
-  import("./motion.js").then((m) => m.startMotion({ fine: FINE && innerWidth > 900 })).catch(() => {});
+// ---------------------------------------------------------------- preloader + boot
+async function preloader() {
+  if (!root.classList.contains("pre-on")) return;
+  const pre = $("#pre"), count = $(".pre__count", pre), bar = $(".pre__bar", pre);
+  const t0 = performance.now(); let shown = 0, target = 0;
+  const done = Promise.race([Promise.all([document.fonts ? document.fonts.ready : 0, dataReady]), new Promise((r) => setTimeout(r, 2200))]).then(() => (target = 100));
+  const tick = () => { const el = performance.now() - t0; const soft = Math.min(90, el / 14); shown += ((target === 100 ? 100 : soft) - shown) * 0.18; count.textContent = String(Math.round(shown)).padStart(3, "0"); bar.style.transform = `scaleX(${shown / 100})`; if (shown < 99.5) requestAnimationFrame(tick); else count.textContent = "100"; };
+  tick(); await done; await new Promise((r) => setTimeout(r, Math.max(0, 1100 - (performance.now() - t0))));
+  try { sessionStorage.setItem("sd-pre", "1"); } catch {}
+  pre.animate([{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(0 0 100% 0)" }], { duration: 1000, easing: "cubic-bezier(.76,0,.24,1)", fill: "forwards" }).finished.then(() => root.classList.remove("pre-on"));
 }
-if (document.readyState === "complete") idle(startCinematic); else window.addEventListener("load", () => idle(startCinematic), { once: true });
 
-load();
+function idle(fn) { ("requestIdleCallback" in window) ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 500); }
+initPage(true);
+window.__preDone = preloader();
+if (!REDUCED) {
+  const boot = () => Promise.all([import("./gl.js").catch(() => null), import("./motion.js").catch(() => null)]).then(([g, m]) => {
+    if (g) {
+      GL = g;
+      wipe = g.createWipe($("#wipe"));
+      if (FINE && innerWidth >= 900) { planes = g.createPlanes($("#glx")); if (planes) planes.scan($("#main")); }
+    }
+    if (m) { motion = m.createMotion({ fine: FINE && innerWidth >= 900, mobile: MOBILE }); dataReady.then(() => { motion.page($("#main"), { first: true }); startHero($("#main")); }); }
+    else dataReady.then(() => startHero($("#main")));
+  });
+  if (root.classList.contains("pre-on")) boot(); else if (document.readyState === "complete") idle(boot); else addEventListener("load", () => idle(boot), { once: true });
+} else { root.classList.add("static"); }

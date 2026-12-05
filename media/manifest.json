@@ -1,0 +1,252 @@
+{
+  "version": 1,
+  "profile": {
+    "handle": "shilpa_dasari",
+    "url": "https://www.instagram.com/shilpa_dasari/",
+    "bio": "",
+    "highlights": []
+  },
+  "items": [
+    {
+      "id": "ph-dining",
+      "kind": "image",
+      "placeholder": true,
+      "category": "food-hospitality",
+      "alt": "Plated dessert with gold leaf and champagne",
+      "caption": "Fine dining",
+      "image": {
+        "w": 1152,
+        "h": 864,
+        "avif": [
+          "/media/ph-dining-800.avif",
+          "/media/ph-dining-1600.avif"
+        ],
+        "webp": [
+          "/media/ph-dining-800.webp",
+          "/media/ph-dining-1600.webp"
+        ]
+      }
+    },
+    {
+      "id": "ph-fashion",
+      "kind": "image",
+      "placeholder": true,
+      "category": "fashion-lifestyle",
+      "alt": "Camel blazer on a hanger against an ivory wall",
+      "caption": "Quiet tailoring",
+      "image": {
+        "w": 864,
+        "h": 1152,
+        "avif": [
+          "/media/ph-fashion-800.avif",
+          "/media/ph-fashion-1600.avif"
+        ],
+        "webp": [
+          "/media/ph-fashion-800.webp",
+          "/media/ph-fashion-1600.webp"
+        ]
+      }
+    },
+    {
+      "id": "ph-jewellery",
+      "kind": "image",
+      "placeholder": true,
+      "category": "fashion-lifestyle",
+      "alt": "Gold rings and chain on ivory linen",
+      "caption": "Fine jewellery",
+      "image": {
+        "w": 1152,
+        "h": 864,
+        "avif": [
+          "/media/ph-jewellery-800.avif",
+          "/media/ph-jewellery-1600.avif"
+        ],
+        "webp": [
+          "/media/ph-jewellery-800.webp",
+          "/media/ph-jewellery-1600.webp"
+        ]
+      }
+    },
+    {
+      "id": "ph-perfume",
+      "kind": "image",
+      "placeholder": true,
+      "category": "beauty-wellness",
+      "alt": "Glass perfume bottle on a travertine plinth",
+      "caption": "Fragrance study",
+      "image": {
+        "w": 864,
+        "h": 1152,
+        "avif": [
+          "/media/ph-perfume-800.avif",
+          "/media/ph-perfume-1600.avif"
+        ],
+        "webp": [
+          "/media/ph-perfume-800.webp",
+          "/media/ph-perfume-1600.webp"
+        ]
+      }
+    },
+    {
+      "id": "ph-silk",
+      "kind": "image",
+      "placeholder": true,
+      "category": "fashion-lifestyle",
+      "alt": "Ivory silk drapery in warm light",
+      "caption": "Silk & light",
+      "image": {
+        "w": 864,
+        "h": 1152,
+        "avif": [
+          "/media/ph-silk-800.avif",
+          "/media/ph-silk-1600.avif"
+        ],
+        "webp": [
+          "/media/ph-silk-800.webp",
+          "/media/ph-silk-1600.webp"
+        ]
+      }
+    },
+    {
+      "id": "ph-skincare",
+      "kind": "image",
+      "placeholder": true,
+      "category": "beauty-wellness",
+      "alt": "Skincare bottles on stone with palm shadows",
+      "caption": "Skin ritual",
+      "image": {
+        "w": 864,
+        "h": 1152,
+        "avif": [
+          "/media/ph-skincare-800.avif",
+          "/media/ph-skincare-1600.avif"
+        ],
+        "webp": [
+          "/media/ph-skincare-800.webp",
+          "/media/ph-skincare-1600.webp"
+        ]
+      }
+    },
+    {
+      "id": "ph-studio",
+      "kind": "image",
+      "placeholder": true,
+      "category": "cinematic-reels",
+      "alt": "Film camera and notebook on black velvet",
+      "caption": "Behind the lens",
+      "image": {
+        "w": 1280,
+        "h": 720,
+        "avif": [
+          "/media/ph-studio-800.avif",
+          "/media/ph-studio-1600.avif"
+        ],
+        "webp": [
+          "/media/ph-studio-800.webp",
+          "/media/ph-studio-1600.webp"
+        ]
+      }
+    },
+    {
+      "id": "ph-suite",
+      "kind": "image",
+      "placeholder": true,
+      "category": "travel",
+      "alt": "Sunlit hotel suite in beige linen",
+      "caption": "Golden hour suite",
+      "image": {
+        "w": 864,
+        "h": 1152,
+        "avif": [
+          "/media/ph-suite-800.avif",
+          "/media/ph-suite-1600.avif"
+        ],
+        "webp": [
+          "/media/ph-suite-800.webp",
+          "/media/ph-suite-1600.webp"
+        ]
+      }
+    },
+    {
+      "id": "ph-travel",
+      "kind": "image",
+      "placeholder": true,
+      "category": "travel",
+      "alt": "Archway framing a turquoise sea",
+      "caption": "Coastal escape",
+      "image": {
+        "w": 864,
+        "h": 1152,
+        "avif": [
+          "/media/ph-travel-800.avif",
+          "/media/ph-travel-1600.avif"
+        ],
+        "webp": [
+          "/media/ph-travel-800.webp",
+          "/media/ph-travel-1600.webp"
+        ]
+      }
+    },
+    {
+      "id": "ph-loop-silk",
+      "kind": "video",
+      "placeholder": true,
+      "category": "cinematic-reels",
+      "alt": "Ivory silk drapery in warm light",
+      "caption": "Silk & light",
+      "video": {
+        "mp4": "/media/ph-loop-silk.mp4",
+        "webm": "/media/ph-loop-silk.webm",
+        "poster": "/media/ph-loop-silk-poster.webp",
+        "w": 720,
+        "h": 1280
+      }
+    },
+    {
+      "id": "ph-loop-perfume",
+      "kind": "video",
+      "placeholder": true,
+      "category": "cinematic-reels",
+      "alt": "Glass perfume bottle on a travertine plinth",
+      "caption": "Fragrance study",
+      "video": {
+        "mp4": "/media/ph-loop-perfume.mp4",
+        "webm": "/media/ph-loop-perfume.webm",
+        "poster": "/media/ph-loop-perfume-poster.webp",
+        "w": 720,
+        "h": 1280
+      }
+    },
+    {
+      "id": "ph-loop-travel",
+      "kind": "video",
+      "placeholder": true,
+      "category": "cinematic-reels",
+      "alt": "Archway framing a turquoise sea",
+      "caption": "Coastal escape",
+      "video": {
+        "mp4": "/media/ph-loop-travel.mp4",
+        "webm": "/media/ph-loop-travel.webm",
+        "poster": "/media/ph-loop-travel-poster.webp",
+        "w": 720,
+        "h": 1280
+      }
+    },
+    {
+      "id": "ph-loop-dining",
+      "kind": "video",
+      "placeholder": true,
+      "category": "cinematic-reels",
+      "alt": "Plated dessert with gold leaf and champagne",
+      "caption": "Fine dining",
+      "video": {
+        "mp4": "/media/ph-loop-dining.mp4",
+        "webm": "/media/ph-loop-dining.webm",
+        "poster": "/media/ph-loop-dining-poster.webp",
+        "w": 720,
+        "h": 1280
+      }
+    }
+  ],
+  "updatedAt": "2026-12-05T11:17:05.951Z"
+}
