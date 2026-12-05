@@ -1,0 +1,12 @@
+import { chromium } from "playwright";
+import fs from "node:fs";
+const font = (f) => `data:font/woff2;base64,${fs.readFileSync(`assets/fonts/${f}`).toString("base64")}`;
+const css = `@font-face{font-family:P;src:url(${font("playfair-latin-wght-italic.woff2")})}@font-face{font-family:J;src:url(${font("jost-latin-wght-normal.woff2")})}`;
+const b = await chromium.launch(); const p = await b.newPage();
+await p.setViewportSize({ width: 1200, height: 630 });
+await p.setContent(`<style>${css}body{margin:0;width:1200px;height:630px;background:linear-gradient(150deg,#F8F4EC,#E8D9C0);display:grid;place-items:center;font-family:J}.b{position:absolute;inset:28px;border:1px solid #A3844F}.c{text-align:center}.n{font:italic 400 108px P;color:#141210}.t{font:italic 400 34px P;color:#7E6537;margin-top:18px}.s{letter-spacing:.34em;text-transform:uppercase;font-size:16px;color:#6B6156;margin-top:30px}</style><div class=b></div><div class=c><div class=n>Shilpa Dasari</div><div class=t>Where Creativity Meets Brand Identity.</div><div class=s>Content Creator · UGC Creator · Brand Collaborator</div></div>`);
+await p.waitForTimeout(300); await p.screenshot({ path: "og-image.png" });
+await p.setViewportSize({ width: 180, height: 180 });
+await p.setContent(`<style>${css}body{margin:0;width:180px;height:180px;background:#141210;display:grid;place-items:center}.b{position:absolute;inset:10px;border:1px solid #A3844F}span{font:italic 400 78px P;color:#E8D9C0}</style><div class=b></div><span>SD</span>`);
+await p.waitForTimeout(200); await p.screenshot({ path: "apple-touch-icon.png" });
+await b.close();

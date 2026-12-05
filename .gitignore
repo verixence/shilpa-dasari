@@ -1,0 +1,9 @@
+node_modules/
+.vercel/
+.env
+.env.*
+ADMIN-CREDENTIAL.txt
+*.credential*
+test-results/
+tests/out/
+.DS_Store

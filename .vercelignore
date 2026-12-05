@@ -1,0 +1,6 @@
+tests
+src
+scripts
+*.md
+!README.md
+!README.md
