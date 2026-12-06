@@ -118,9 +118,9 @@ const PL_VS = `attribute vec2 uv0;uniform vec4 rect;uniform vec2 vp;uniform medi
 void main(){vUv=uv0;vec2 p=rect.xy+uv0*rect.zw;p.y+=sin(uv0.x*3.1416)*vel*-1.2;
 float d=distance(uv0,mouse);p+= (uv0-mouse)*rect.zw*hover*.035*smoothstep(.6,0.,d);
 sp=p;vec2 c=p/vp*2.-1.;gl_Position=vec4(c.x,-c.y,0.,1.);}`;
-const PL_FS = `precision mediump float;uniform sampler2D tex;uniform vec2 ta;uniform vec2 ra;uniform float hover;uniform vec2 mouse;uniform float t;uniform float vel;uniform float reveal;uniform vec4 clip;varying vec2 vUv;varying vec2 sp;${NOISE}
+const PL_FS = `precision mediump float;uniform sampler2D tex;uniform vec2 ta;uniform vec2 ra;uniform float hover;uniform vec2 mouse;uniform float t;uniform float vel;uniform float reveal;uniform float fy;uniform vec4 clip;varying vec2 vUv;varying vec2 sp;${NOISE}
 void main(){if(sp.x<clip.x||sp.y<clip.y||sp.x>clip.z||sp.y>clip.w)discard;vec2 s=ra.x/ra.y>ta.x/ta.y?vec2(1.,(ta.x/ta.y)/(ra.x/ra.y)):vec2((ra.x/ra.y)/(ta.x/ta.y),1.);
-vec2 uv=(vUv-.5)*s*(1.-.07*hover)+.5;vec2 asp=vec2(ra.x/ra.y,1.);float d=distance(vUv*asp,mouse*asp);
+float cy=s.y*.5+fy*(1.-s.y);vec2 uv=(vUv-.5)*s*(1.-.07*hover)+vec2(.5,cy);vec2 asp=vec2(ra.x/ra.y,1.);float d=distance(vUv*asp,mouse*asp);
 float inf=hover*smoothstep(.55,0.,d);vec2 n=vec2(vn(vUv*7.+t*.7),vn(vUv*7.+9.-t*.6))-.5;
 float ring=sin(d*38.-t*5.)*inf*.006;uv+=n*inf*.07+normalize(vUv-mouse+1e-4)*ring;
 float sh=inf*.012+min(abs(vel)*.0012,.02);
@@ -145,7 +145,7 @@ export function createPlanes(canvas, onLost) {
       if (items.some((x) => x.el === el)) return;
       const img = el.querySelector("img"); const url = el.dataset.glSrc || (img && (img.currentSrc || img.src));
       if (!url) return;
-      const it = { el, tex: null, ta: [1, 1], hover: 0, reveal: el.dataset.glReveal === "0" ? 1.2 : -0.1, vis: false, seen: false };
+      const it = { el, fy: parseFloat(el.dataset.glFocus) || 0.3, tex: null, ta: [1, 1], hover: 0, reveal: el.dataset.glReveal === "0" ? 1.2 : -0.1, vis: false, seen: false };
       items.push(it); io.observe(el);
       loadTex(gl, url).then((t) => { it.tex = t.t; it.ta = [t.w, t.h]; el.classList.add("gl-ready"); kick(); }).catch(() => {});
     });
@@ -173,7 +173,7 @@ export function createPlanes(canvas, onLost) {
       if (Math.abs(it.hover - (inside ? 1 : 0)) > 0.002 || it.reveal < 1.2 || inside) active = true;
       gl.bindTexture(gl.TEXTURE_2D, it.tex);
       gl.uniform4f(pr.u.rect, r.left, r.top, r.width, r.height); gl.uniform2f(pr.u.ta, it.ta[0], it.ta[1]); gl.uniform2f(pr.u.ra, r.width, r.height);
-      gl.uniform1f(pr.u.hover, it.hover); gl.uniform2f(pr.u.mouse, (mx - r.left) / r.width, (my - r.top) / r.height); gl.uniform1f(pr.u.reveal, it.reveal);
+      gl.uniform1f(pr.u.fy, it.fy); gl.uniform1f(pr.u.hover, it.hover); gl.uniform2f(pr.u.mouse, (mx - r.left) / r.width, (my - r.top) / r.height); gl.uniform1f(pr.u.reveal, it.reveal);
       gl.drawElements(gl.TRIANGLES, g.count, gl.UNSIGNED_SHORT, 0);
     }
     kick();

@@ -20,7 +20,9 @@ function slide(e) {
   const ig = !e.video && igId(e.reelUrl);
   const media = e.video ? `<video playsinline ${muted ? "muted" : ""} preload="auto" poster="${esc(e.video.poster || e.img || "")}">${e.video.webm ? `<source src="${esc(e.video.webm)}" type="video/webm">` : ""}<source src="${esc(e.video.mp4)}" type="${esc(e.video.type || "video/mp4")}"></video>`
     : ig ? `<iframe src="https://www.instagram.com/${ig[1]}/${ig[2]}/embed" title="Instagram reel" allowfullscreen style="background:#fff"></iframe>` : `<img src="${esc(e.imgL || e.img)}" alt="${esc(e.alt || e.title || "")}">`;
-  return `<div class="player__slide">${media}<div class="player__cap"><small>${e.placeholder ? "Preview loop · her reels drop in here" : esc(e.brand || "Reel")}</small>${esc(e.title || "")}${e.permalink ? `<br><a href="${esc(e.permalink)}" target="_blank" rel="noopener">View on Instagram</a>` : ""}</div></div>`;
+  const kind = e.video || ig ? "Reel" : e.reel ? "Reel · opens on Instagram" : e.placeholder ? "Preview" : esc(e.place || e.brand || "Instagram post");
+  const cta = e.permalink ? `<a class="player__go" href="${esc(e.permalink)}" target="_blank" rel="noopener">${e.reel ? "Watch reel on Instagram" : "View on Instagram"} ↗</a>` : "";
+  return `<div class="player__slide">${media}<div class="player__cap"><small>${kind}</small>${esc(e.title || "")}${cta}</div></div>`;
 }
 function go(i) {
   if (!list.length) return; const dir = i > idx ? 1 : -1; idx = (i + list.length) % list.length;
@@ -34,7 +36,7 @@ function go(i) {
     v.play().catch(() => {});
     v.onended = () => go(idx + 1); v.loop = false;
     timer = setInterval(() => { if (v.duration) bar.style.transform = `scaleX(${v.currentTime / v.duration})`; }, 80);
-  } else if (!s.querySelector("iframe")) { const t0 = Date.now(); timer = setInterval(() => { const p = (Date.now() - t0) / 6000; bar.style.transform = `scaleX(${Math.min(1, p)})`; if (p >= 1) go(idx + 1); }, 80); }
+  } else if (!s.querySelector("iframe")) { const t0 = Date.now(); timer = setInterval(() => { const p = (Date.now() - t0) / 9000; bar.style.transform = `scaleX(${Math.min(1, p)})`; if (p >= 1) go(idx + 1); }, 80); }
 }
 export function openPlayer(items, start = 0) {
   if (!items || !items.length) return; if (!el) build();

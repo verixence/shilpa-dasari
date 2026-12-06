@@ -1,252 +1,755 @@
 {
-  "version": 1,
+  "version": 2,
   "profile": {
     "handle": "shilpa_dasari",
     "url": "https://www.instagram.com/shilpa_dasari/",
-    "bio": "",
-    "highlights": []
+    "name": "Shilpa Dasari",
+    "title": "Digital creator",
+    "verified": true,
+    "bioLines": [
+      "Fashion \u2022 Travel \u2022 Lifestyle \u2728",
+      "HODOPHILE \ud83d\udcab"
+    ],
+    "highlights": [
+      "Hospitality",
+      "HOME",
+      "2026",
+      "FAM BAM"
+    ],
+    "stats": {
+      "posts": "178",
+      "followers": "10.1K",
+      "asOf": "Dec 2026"
+    }
   },
   "items": [
     {
-      "id": "ph-dining",
+      "id": "ig-01",
       "kind": "image",
-      "placeholder": true,
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DfPJAYgibRa",
+      "primary": true,
+      "heroRank": 3,
+      "category": "fashion-lifestyle",
+      "title": "Some evenings deserve a little extra elegance.",
+      "caption": "",
+      "alt": "Shilpa Dasari in a burgundy satin halter gown leaning on a glass balustrade in a luxury lobby",
+      "permalink": "https://www.instagram.com/p/DfPJAYgibRa/",
+      "brands": [],
+      "paidPartnership": false,
+      "image": {
+        "w": 2132,
+        "h": 2842,
+        "avif": [
+          "/media/ig-01-720.avif",
+          "/media/ig-01-1440.avif"
+        ],
+        "webp": [
+          "/media/ig-01-720.webp",
+          "/media/ig-01-1440.webp"
+        ]
+      }
+    },
+    {
+      "id": "ig-02",
+      "kind": "image",
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DfPJAYgibRa",
+      "primary": false,
+      "category": "fashion-lifestyle",
+      "title": "Some evenings deserve a little extra elegance.",
+      "caption": "",
+      "alt": "Shilpa Dasari in a burgundy satin gown in a luxury lobby, full length",
+      "permalink": "https://www.instagram.com/p/DfPJAYgibRa/",
+      "brands": [],
+      "paidPartnership": false,
+      "image": {
+        "w": 2143,
+        "h": 2857,
+        "avif": [
+          "/media/ig-02-720.avif",
+          "/media/ig-02-1440.avif"
+        ],
+        "webp": [
+          "/media/ig-02-720.webp",
+          "/media/ig-02-1440.webp"
+        ]
+      }
+    },
+    {
+      "id": "ig-03",
+      "kind": "image",
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DF8GFFtzKML",
+      "primary": true,
+      "heroRank": 5,
+      "category": "fashion-lifestyle",
+      "title": "Saree story",
+      "caption": "",
+      "alt": "Shilpa Dasari smiling in a gold silk saree against a gold lattice wall",
+      "permalink": "https://www.instagram.com/p/DF8GFFtzKML/",
+      "brands": [],
+      "paidPartnership": false,
+      "image": {
+        "w": 1384,
+        "h": 1730,
+        "avif": [
+          "/media/ig-03-720.avif",
+          "/media/ig-03-1440.avif"
+        ],
+        "webp": [
+          "/media/ig-03-720.webp",
+          "/media/ig-03-1440.webp"
+        ]
+      }
+    },
+    {
+      "id": "ig-04",
+      "kind": "image",
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DF8GFFtzKML",
+      "primary": false,
+      "category": "fashion-lifestyle",
+      "title": "Saree story",
+      "caption": "",
+      "alt": "Shilpa Dasari in a gold saree standing in a lobby beside fresh flowers",
+      "permalink": "https://www.instagram.com/p/DF8GFFtzKML/",
+      "brands": [],
+      "paidPartnership": false,
+      "image": {
+        "w": 1440,
+        "h": 1800,
+        "avif": [
+          "/media/ig-04-720.avif",
+          "/media/ig-04-1440.avif"
+        ],
+        "webp": [
+          "/media/ig-04-720.webp",
+          "/media/ig-04-1440.webp"
+        ]
+      }
+    },
+    {
+      "id": "ig-05",
+      "kind": "image",
+      "placeholder": false,
+      "source": "instagram",
+      "post": "C_yBwPYzGnA",
+      "primary": true,
+      "category": "travel",
+      "title": "Airport outfit checklist",
+      "caption": "Airport outfit checklist: Stylish \u2714\ufe0f Comfy \u2714\ufe0f Fabulous \u2714\ufe0f",
+      "alt": "Shilpa Dasari at an airport in sunglasses, a cream jacket, black top and grey cargo trousers",
+      "permalink": "https://www.instagram.com/p/C_yBwPYzGnA/",
+      "brands": [],
+      "paidPartnership": false,
+      "image": {
+        "w": 1440,
+        "h": 1800,
+        "avif": [
+          "/media/ig-05-720.avif",
+          "/media/ig-05-1440.avif"
+        ],
+        "webp": [
+          "/media/ig-05-720.webp",
+          "/media/ig-05-1440.webp"
+        ]
+      }
+    },
+    {
+      "id": "ig-06",
+      "kind": "image",
+      "placeholder": false,
+      "source": "instagram",
+      "post": "C_yBwPYzGnA",
+      "primary": false,
+      "category": "travel",
+      "title": "Airport outfit checklist",
+      "caption": "",
+      "alt": "Shilpa Dasari at the airport in a cream jacket and cargo trousers",
+      "permalink": "https://www.instagram.com/p/C_yBwPYzGnA/",
+      "brands": [],
+      "paidPartnership": false,
+      "image": {
+        "w": 1440,
+        "h": 1800,
+        "avif": [
+          "/media/ig-06-720.avif",
+          "/media/ig-06-1440.avif"
+        ],
+        "webp": [
+          "/media/ig-06-720.webp",
+          "/media/ig-06-1440.webp"
+        ]
+      }
+    },
+    {
+      "id": "ig-07",
+      "kind": "image",
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DNc0MC1Jd3e",
+      "primary": true,
+      "heroRank": 1,
+      "category": "fashion-lifestyle",
+      "title": "Janmashtami glow",
+      "caption": "Janmashtami glow \ud83d\udcab \ud83d\udccdHome",
+      "alt": "Shilpa Dasari in a festive silk saree with gold jewellery against a black backdrop",
+      "permalink": "https://www.instagram.com/p/DNc0MC1Jd3e/",
+      "brands": [],
+      "paidPartnership": false,
+      "image": {
+        "w": 1440,
+        "h": 1919,
+        "avif": [
+          "/media/ig-07-720.avif",
+          "/media/ig-07-1440.avif"
+        ],
+        "webp": [
+          "/media/ig-07-720.webp",
+          "/media/ig-07-1440.webp"
+        ]
+      }
+    },
+    {
+      "id": "ig-08",
+      "kind": "image",
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DNc0MC1Jd3e",
+      "primary": false,
+      "category": "fashion-lifestyle",
+      "title": "Janmashtami glow",
+      "caption": "",
+      "alt": "Shilpa Dasari in a festive silk saree and gold jewellery, close portrait",
+      "permalink": "https://www.instagram.com/p/DNc0MC1Jd3e/",
+      "brands": [],
+      "paidPartnership": false,
+      "image": {
+        "w": 1440,
+        "h": 1919,
+        "avif": [
+          "/media/ig-08-720.avif",
+          "/media/ig-08-1440.avif"
+        ],
+        "webp": [
+          "/media/ig-08-720.webp",
+          "/media/ig-08-1440.webp"
+        ]
+      }
+    },
+    {
+      "id": "ig-09",
+      "kind": "image",
+      "placeholder": false,
+      "source": "instagram",
+      "post": "Dej8dZPiU6J",
+      "primary": true,
+      "heroRank": 9,
       "category": "food-hospitality",
-      "alt": "Plated dessert with gold leaf and champagne",
-      "caption": "Fine dining",
+      "title": "Quiet luxury, unforgettable presence.",
+      "caption": "Quiet luxury, unforgettable presence. \ud83d\udda4",
+      "alt": "Shilpa Dasari at a dinner table with a glass of wine and a platter, city lights glowing behind",
+      "permalink": "https://www.instagram.com/p/Dej8dZPiU6J/",
+      "brands": [],
+      "paidPartnership": false,
       "image": {
-        "w": 1152,
-        "h": 864,
+        "w": 2560,
+        "h": 3413,
         "avif": [
-          "/media/ph-dining-800.avif",
-          "/media/ph-dining-1600.avif"
+          "/media/ig-09-720.avif",
+          "/media/ig-09-1440.avif"
         ],
         "webp": [
-          "/media/ph-dining-800.webp",
-          "/media/ph-dining-1600.webp"
+          "/media/ig-09-720.webp",
+          "/media/ig-09-1440.webp"
         ]
       }
     },
     {
-      "id": "ph-fashion",
+      "id": "ig-10",
       "kind": "image",
-      "placeholder": true,
+      "placeholder": false,
+      "source": "instagram",
+      "post": "Dej8dZPiU6J",
+      "primary": false,
       "category": "fashion-lifestyle",
-      "alt": "Camel blazer on a hanger against an ivory wall",
-      "caption": "Quiet tailoring",
+      "title": "Quiet luxury, unforgettable presence.",
+      "caption": "",
+      "alt": "Shilpa Dasari in an emerald dress on a spiral staircase",
+      "permalink": "https://www.instagram.com/p/Dej8dZPiU6J/",
+      "brands": [],
+      "paidPartnership": false,
       "image": {
-        "w": 864,
-        "h": 1152,
+        "w": 2390,
+        "h": 3186,
         "avif": [
-          "/media/ph-fashion-800.avif",
-          "/media/ph-fashion-1600.avif"
+          "/media/ig-10-720.avif",
+          "/media/ig-10-1440.avif"
         ],
         "webp": [
-          "/media/ph-fashion-800.webp",
-          "/media/ph-fashion-1600.webp"
+          "/media/ig-10-720.webp",
+          "/media/ig-10-1440.webp"
         ]
       }
     },
     {
-      "id": "ph-jewellery",
+      "id": "ig-11",
       "kind": "image",
-      "placeholder": true,
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DbSvb3wiamG",
+      "primary": true,
+      "heroRank": 6,
       "category": "fashion-lifestyle",
-      "alt": "Gold rings and chain on ivory linen",
-      "caption": "Fine jewellery",
+      "title": "Serving winter elegance in the middle of every season.",
+      "caption": "",
+      "alt": "Shilpa Dasari in a white faux-fur coat and white dress against blush-pink steps",
+      "permalink": "https://www.instagram.com/p/DbSvb3wiamG/",
+      "brands": [],
+      "paidPartnership": false,
       "image": {
-        "w": 1152,
-        "h": 864,
+        "w": 2268,
+        "h": 3024,
         "avif": [
-          "/media/ph-jewellery-800.avif",
-          "/media/ph-jewellery-1600.avif"
+          "/media/ig-11-720.avif",
+          "/media/ig-11-1440.avif"
         ],
         "webp": [
-          "/media/ph-jewellery-800.webp",
-          "/media/ph-jewellery-1600.webp"
+          "/media/ig-11-720.webp",
+          "/media/ig-11-1440.webp"
         ]
       }
     },
     {
-      "id": "ph-perfume",
+      "id": "ig-12",
       "kind": "image",
-      "placeholder": true,
-      "category": "beauty-wellness",
-      "alt": "Glass perfume bottle on a travertine plinth",
-      "caption": "Fragrance study",
-      "image": {
-        "w": 864,
-        "h": 1152,
-        "avif": [
-          "/media/ph-perfume-800.avif",
-          "/media/ph-perfume-1600.avif"
-        ],
-        "webp": [
-          "/media/ph-perfume-800.webp",
-          "/media/ph-perfume-1600.webp"
-        ]
-      }
-    },
-    {
-      "id": "ph-silk",
-      "kind": "image",
-      "placeholder": true,
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DbSvb3wiamG",
+      "primary": false,
       "category": "fashion-lifestyle",
-      "alt": "Ivory silk drapery in warm light",
-      "caption": "Silk & light",
+      "title": "Serving winter elegance in the middle of every season.",
+      "caption": "",
+      "alt": "Shilpa Dasari in a white faux-fur coat, smiling, against blush-pink steps",
+      "permalink": "https://www.instagram.com/p/DbSvb3wiamG/",
+      "brands": [],
+      "paidPartnership": false,
       "image": {
-        "w": 864,
-        "h": 1152,
+        "w": 2268,
+        "h": 3024,
         "avif": [
-          "/media/ph-silk-800.avif",
-          "/media/ph-silk-1600.avif"
+          "/media/ig-12-720.avif",
+          "/media/ig-12-1440.avif"
         ],
         "webp": [
-          "/media/ph-silk-800.webp",
-          "/media/ph-silk-1600.webp"
+          "/media/ig-12-720.webp",
+          "/media/ig-12-1440.webp"
         ]
       }
     },
     {
-      "id": "ph-skincare",
+      "id": "ig-13",
       "kind": "image",
-      "placeholder": true,
-      "category": "beauty-wellness",
-      "alt": "Skincare bottles on stone with palm shadows",
-      "caption": "Skin ritual",
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DgaNl3NEpwr",
+      "primary": true,
+      "heroRank": 4,
+      "category": "fashion-lifestyle",
+      "title": "December, but make it RED.",
+      "caption": "December, but make it RED. \u2764\ufe0f",
+      "alt": "Shilpa Dasari in a red off-shoulder dress against a white lattice wall",
+      "permalink": "https://www.instagram.com/p/DgaNl3NEpwr/",
+      "brands": [],
+      "paidPartnership": false,
       "image": {
-        "w": 864,
-        "h": 1152,
+        "w": 1608,
+        "h": 2144,
         "avif": [
-          "/media/ph-skincare-800.avif",
-          "/media/ph-skincare-1600.avif"
+          "/media/ig-13-720.avif",
+          "/media/ig-13-1440.avif"
         ],
         "webp": [
-          "/media/ph-skincare-800.webp",
-          "/media/ph-skincare-1600.webp"
+          "/media/ig-13-720.webp",
+          "/media/ig-13-1440.webp"
         ]
       }
     },
     {
-      "id": "ph-studio",
+      "id": "ig-14",
       "kind": "image",
-      "placeholder": true,
-      "category": "cinematic-reels",
-      "alt": "Film camera and notebook on black velvet",
-      "caption": "Behind the lens",
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DgaNl3NEpwr",
+      "primary": false,
+      "category": "fashion-lifestyle",
+      "title": "December, but make it RED.",
+      "caption": "",
+      "alt": "Shilpa Dasari in a red off-shoulder dress on a wooden staircase",
+      "permalink": "https://www.instagram.com/p/DgaNl3NEpwr/",
+      "brands": [],
+      "paidPartnership": false,
       "image": {
-        "w": 1280,
-        "h": 720,
+        "w": 2880,
+        "h": 3840,
         "avif": [
-          "/media/ph-studio-800.avif",
-          "/media/ph-studio-1600.avif"
+          "/media/ig-14-720.avif",
+          "/media/ig-14-1440.avif"
         ],
         "webp": [
-          "/media/ph-studio-800.webp",
-          "/media/ph-studio-1600.webp"
+          "/media/ig-14-720.webp",
+          "/media/ig-14-1440.webp"
         ]
       }
     },
     {
-      "id": "ph-suite",
+      "id": "ig-15",
       "kind": "image",
-      "placeholder": true,
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DW1Jco9CX9i",
+      "primary": true,
+      "category": "fashion-lifestyle",
+      "title": "Let the main character era begin",
+      "caption": "It\u2019s my birthday, let the main character era begin \u2728",
+      "alt": "Shilpa Dasari in a yellow embroidered dress holding a small birthday cake",
+      "permalink": "https://www.instagram.com/p/DW1Jco9CX9i/",
+      "brands": [
+        "as.label"
+      ],
+      "paidPartnership": false,
+      "image": {
+        "w": 1228,
+        "h": 1637,
+        "avif": [
+          "/media/ig-15-720.avif",
+          "/media/ig-15-1440.avif"
+        ],
+        "webp": [
+          "/media/ig-15-720.webp",
+          "/media/ig-15-1440.webp"
+        ]
+      }
+    },
+    {
+      "id": "ig-16",
+      "kind": "image",
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DW1Jco9CX9i",
+      "primary": false,
+      "category": "fashion-lifestyle",
+      "title": "Let the main character era begin",
+      "caption": "",
+      "alt": "Shilpa Dasari in a yellow embroidered dress smiling over a birthday cake",
+      "permalink": "https://www.instagram.com/p/DW1Jco9CX9i/",
+      "brands": [
+        "as.label"
+      ],
+      "paidPartnership": false,
+      "image": {
+        "w": 1440,
+        "h": 1920,
+        "avif": [
+          "/media/ig-16-720.avif",
+          "/media/ig-16-1440.avif"
+        ],
+        "webp": [
+          "/media/ig-16-720.webp",
+          "/media/ig-16-1440.webp"
+        ]
+      }
+    },
+    {
+      "id": "ig-17",
+      "kind": "image",
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DLTrrMopaz1",
+      "primary": true,
       "category": "travel",
-      "alt": "Sunlit hotel suite in beige linen",
-      "caption": "Golden hour suite",
+      "title": "Caught a vibe, might delete later",
+      "caption": "Caught a vibe, might delete later",
+      "alt": "Shilpa Dasari in a blue gingham top looking out from a balcony",
+      "permalink": "https://www.instagram.com/p/DLTrrMopaz1/",
+      "brands": [],
+      "place": "Tajpuri Resort & Spa",
+      "paidPartnership": false,
       "image": {
-        "w": 864,
-        "h": 1152,
+        "w": 1440,
+        "h": 1920,
         "avif": [
-          "/media/ph-suite-800.avif",
-          "/media/ph-suite-1600.avif"
+          "/media/ig-17-720.avif",
+          "/media/ig-17-1440.avif"
         ],
         "webp": [
-          "/media/ph-suite-800.webp",
-          "/media/ph-suite-1600.webp"
+          "/media/ig-17-720.webp",
+          "/media/ig-17-1440.webp"
         ]
       }
     },
     {
-      "id": "ph-travel",
+      "id": "ig-19",
       "kind": "image",
-      "placeholder": true,
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DXi_bKviS2T",
+      "primary": true,
+      "heroRank": 2,
       "category": "travel",
-      "alt": "Archway framing a turquoise sea",
-      "caption": "Coastal escape",
+      "title": "Nobody told me India had places this beautiful",
+      "caption": "Nobody told me India had places this beautiful \ud83e\udd29 Taj Lake Palace, Udaipur \ud83e\udd0d",
+      "alt": "Shilpa Dasari in a black dress beside a turquoise pool with white palace architecture behind",
+      "permalink": "https://www.instagram.com/p/DXi_bKviS2T/",
+      "brands": [],
+      "place": "Taj Lake Palace, Udaipur",
+      "paidPartnership": false,
       "image": {
-        "w": 864,
-        "h": 1152,
+        "w": 1440,
+        "h": 1920,
         "avif": [
-          "/media/ph-travel-800.avif",
-          "/media/ph-travel-1600.avif"
+          "/media/ig-19-720.avif",
+          "/media/ig-19-1440.avif"
         ],
         "webp": [
-          "/media/ph-travel-800.webp",
-          "/media/ph-travel-1600.webp"
+          "/media/ig-19-720.webp",
+          "/media/ig-19-1440.webp"
         ]
       }
     },
     {
-      "id": "ph-loop-silk",
-      "kind": "video",
-      "placeholder": true,
-      "category": "cinematic-reels",
-      "alt": "Ivory silk drapery in warm light",
-      "caption": "Silk & light",
-      "video": {
-        "mp4": "/media/ph-loop-silk.mp4",
-        "webm": "/media/ph-loop-silk.webm",
-        "poster": "/media/ph-loop-silk-poster.webp",
-        "w": 720,
-        "h": 1280
+      "id": "ig-20",
+      "kind": "image",
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DXi_bKviS2T",
+      "primary": false,
+      "category": "travel",
+      "title": "Nobody told me India had places this beautiful",
+      "caption": "",
+      "alt": "Shilpa Dasari in a long navy dress at the end of a white palace corridor",
+      "permalink": "https://www.instagram.com/p/DXi_bKviS2T/",
+      "brands": [],
+      "place": "Taj Lake Palace, Udaipur",
+      "paidPartnership": false,
+      "image": {
+        "w": 1440,
+        "h": 1920,
+        "avif": [
+          "/media/ig-20-720.avif",
+          "/media/ig-20-1440.avif"
+        ],
+        "webp": [
+          "/media/ig-20-720.webp",
+          "/media/ig-20-1440.webp"
+        ]
       }
     },
     {
-      "id": "ph-loop-perfume",
-      "kind": "video",
-      "placeholder": true,
-      "category": "cinematic-reels",
-      "alt": "Glass perfume bottle on a travertine plinth",
-      "caption": "Fragrance study",
-      "video": {
-        "mp4": "/media/ph-loop-perfume.mp4",
-        "webm": "/media/ph-loop-perfume.webm",
-        "poster": "/media/ph-loop-perfume-poster.webp",
-        "w": 720,
-        "h": 1280
+      "id": "ig-21",
+      "kind": "image",
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DXVsbd2ifc9",
+      "primary": true,
+      "category": "travel",
+      "title": "This place doesn\u2019t feel real.",
+      "caption": "\ud83d\udccd Taj Lake Palace, Udaipur. This place doesn\u2019t feel real. \ud83c\udff0",
+      "alt": "Shilpa Dasari seated on a four-poster bed in a heritage-style hotel suite",
+      "permalink": "https://www.instagram.com/p/DXVsbd2ifc9/",
+      "brands": [],
+      "place": "Taj Lake Palace, Udaipur",
+      "paidPartnership": false,
+      "image": {
+        "w": 1440,
+        "h": 1920,
+        "avif": [
+          "/media/ig-21-720.avif",
+          "/media/ig-21-1440.avif"
+        ],
+        "webp": [
+          "/media/ig-21-720.webp",
+          "/media/ig-21-1440.webp"
+        ]
       }
     },
     {
-      "id": "ph-loop-travel",
-      "kind": "video",
-      "placeholder": true,
-      "category": "cinematic-reels",
-      "alt": "Archway framing a turquoise sea",
-      "caption": "Coastal escape",
-      "video": {
-        "mp4": "/media/ph-loop-travel.mp4",
-        "webm": "/media/ph-loop-travel.webm",
-        "poster": "/media/ph-loop-travel-poster.webp",
-        "w": 720,
-        "h": 1280
+      "id": "ig-22",
+      "kind": "image",
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DXVsbd2ifc9",
+      "primary": false,
+      "category": "travel",
+      "title": "This place doesn\u2019t feel real.",
+      "caption": "",
+      "alt": "Shilpa Dasari relaxing on a bed in a heritage-style hotel suite",
+      "permalink": "https://www.instagram.com/p/DXVsbd2ifc9/",
+      "brands": [],
+      "place": "Taj Lake Palace, Udaipur",
+      "paidPartnership": false,
+      "image": {
+        "w": 1440,
+        "h": 1920,
+        "avif": [
+          "/media/ig-22-720.avif",
+          "/media/ig-22-1440.avif"
+        ],
+        "webp": [
+          "/media/ig-22-720.webp",
+          "/media/ig-22-1440.webp"
+        ]
       }
     },
     {
-      "id": "ph-loop-dining",
-      "kind": "video",
-      "placeholder": true,
+      "id": "ig-23",
+      "kind": "image",
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DTuFV3CkkVf",
+      "primary": true,
+      "heroRank": 7,
+      "category": "fashion-lifestyle",
+      "title": "Dressed in sunshine, rooted in grace",
+      "caption": "Dressed in sunshine, rooted in grace \ud83c\udf3c\ud83d\udc9b",
+      "alt": "Shilpa Dasari in a mustard-yellow dress among potted plants on a sunny terrace",
+      "permalink": "https://www.instagram.com/p/DTuFV3CkkVf/",
+      "brands": [
+        "cords_theory"
+      ],
+      "paidPartnership": false,
+      "image": {
+        "w": 1440,
+        "h": 1920,
+        "avif": [
+          "/media/ig-23-720.avif",
+          "/media/ig-23-1440.avif"
+        ],
+        "webp": [
+          "/media/ig-23-720.webp",
+          "/media/ig-23-1440.webp"
+        ]
+      }
+    },
+    {
+      "id": "ig-24",
+      "kind": "image",
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DTuFV3CkkVf",
+      "primary": false,
+      "category": "fashion-lifestyle",
+      "title": "Dressed in sunshine, rooted in grace",
+      "caption": "",
+      "alt": "Shilpa Dasari in a yellow summer dress surrounded by greenery",
+      "permalink": "https://www.instagram.com/p/DTuFV3CkkVf/",
+      "brands": [
+        "cords_theory"
+      ],
+      "paidPartnership": false,
+      "image": {
+        "w": 1440,
+        "h": 1920,
+        "avif": [
+          "/media/ig-24-720.avif",
+          "/media/ig-24-1440.avif"
+        ],
+        "webp": [
+          "/media/ig-24-720.webp",
+          "/media/ig-24-1440.webp"
+        ]
+      }
+    },
+    {
+      "id": "ig-25",
+      "kind": "image",
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DYSFIHnpqKi",
+      "primary": true,
+      "reel": true,
+      "category": "beauty-wellness",
+      "title": "Starting your skin or hair care journey",
+      "caption": "If you\u2019ve been thinking about starting your skin or hair care journey \u2014 this might be your sign \u2728",
+      "alt": "Reel cover: Shilpa Dasari in a soft pink dress holding a handbag in front of a wall sign",
+      "permalink": "https://www.instagram.com/reel/DYSFIHnpqKi/",
+      "brands": [],
+      "paidPartnership": false,
+      "image": {
+        "w": 1214,
+        "h": 2160,
+        "avif": [
+          "/media/ig-25-720.avif",
+          "/media/ig-25-1440.avif"
+        ],
+        "webp": [
+          "/media/ig-25-720.webp",
+          "/media/ig-25-1440.webp"
+        ]
+      }
+    },
+    {
+      "id": "ig-26",
+      "kind": "image",
+      "placeholder": false,
+      "source": "instagram",
+      "post": "DJOzsKTJnJA",
+      "primary": true,
+      "heroRank": 8,
+      "reel": true,
       "category": "cinematic-reels",
-      "alt": "Plated dessert with gold leaf and champagne",
-      "caption": "Fine dining",
-      "video": {
-        "mp4": "/media/ph-loop-dining.mp4",
-        "webm": "/media/ph-loop-dining.webm",
-        "poster": "/media/ph-loop-dining-poster.webp",
-        "w": 720,
-        "h": 1280
+      "title": "Googled my symptoms\u2026 I just need a beach birthday",
+      "caption": "Googled my symptoms...turns out I just need a beach birthday",
+      "alt": "Reel cover: Shilpa Dasari in a pink dress on a sunrise beach picnic set-up",
+      "permalink": "https://www.instagram.com/reel/DJOzsKTJnJA/",
+      "brands": [],
+      "paidPartnership": false,
+      "image": {
+        "w": 2160,
+        "h": 3840,
+        "avif": [
+          "/media/ig-26-720.avif",
+          "/media/ig-26-1440.avif"
+        ],
+        "webp": [
+          "/media/ig-26-720.webp",
+          "/media/ig-26-1440.webp"
+        ]
+      }
+    },
+    {
+      "id": "ig-27",
+      "kind": "image",
+      "placeholder": false,
+      "source": "instagram",
+      "post": "De584NyS9XG",
+      "primary": true,
+      "reel": true,
+      "category": "travel",
+      "title": "A little Delhi nostalgia",
+      "caption": "A little Delhi nostalgia \ud83c\udfdb\ufe0f\ud83e\udd0d Just vibes and flashbacks",
+      "alt": "Reel cover: Shilpa Dasari in an orange outfit on a terrace overlooking a city skyline and monument",
+      "permalink": "https://www.instagram.com/reel/De584NyS9XG/",
+      "brands": [],
+      "paidPartnership": false,
+      "image": {
+        "w": 1215,
+        "h": 2160,
+        "avif": [
+          "/media/ig-27-720.avif",
+          "/media/ig-27-1440.avif"
+        ],
+        "webp": [
+          "/media/ig-27-720.webp",
+          "/media/ig-27-1440.webp"
+        ]
       }
     }
   ],
-  "updatedAt": "2026-12-05T11:17:05.951Z"
+  "updatedAt": "2026-12-06T07:55:30.177Z"
 }

@@ -12,11 +12,12 @@ const out = (p, s) => { fs.mkdirSync(path.dirname(path.join(root, p)), { recursi
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(root, "media/manifest.json"), "utf8"));
 const IMGS = MANIFEST.items.filter((x) => x.kind === "image");
+const PRO = MANIFEST.profile || {};
 const pic = (id, alt = "", { eager = false, sizes = "(max-width: 760px) 90vw, 45vw" } = {}) => {
   const m = IMGS.find((x) => x.id === id) || IMGS[0];
   return `<picture><source type="image/avif" srcset="${m.image.avif[0]} 800w, ${m.image.avif[1]} 1600w" sizes="${sizes}"><img src="${m.image.webp[0]}" srcset="${m.image.webp[0]} 800w, ${m.image.webp[1]} 1600w" sizes="${sizes}" alt="${esc(alt || m.alt)}" width="${m.image.w}" height="${m.image.h}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></picture>`;
 };
-const glimg = (id, cls = "", opts = {}) => { const m = IMGS.find((x) => x.id === id) || IMGS[0]; return `<figure class="gimg ${cls}" data-gl data-gl-src="${m.image.webp[0]}">${pic(id, "", opts)}${m.placeholder ? '<span class="pv">Preview imagery</span>' : ""}</figure>`; };
+const glimg = (id, cls = "", opts = {}) => { const m = IMGS.find((x) => x.id === id) || IMGS[0]; const fy = opts.focus || 0.3; return `<figure class="gimg ${cls}" data-gl data-gl-focus="${fy}" style="--fy:${fy}" data-gl-src="${m.image.webp[0]}">${pic(id, "", opts)}${m.placeholder ? '<span class="pv">Preview imagery</span>' : ""}</figure>`; };
 const NAV = [
   ["/", "Home"], ["/about", "About Shilpa"], ["/services", "Services"], ["/portfolio", "Portfolio"], ["/ugc-studio", "UGC Studio"],
   ["/brand-collaborations", "Brand Collaborations"], ["/media-kit", "Media Kit"], ["/work-with-me", "Work With Me"], ["/contact", "Contact"],
@@ -41,15 +42,15 @@ const PCATS = [["brand-campaigns", "Brand campaigns"], ["ugc-videos", "UGC video
 const UGC_USES = ["Brand social media accounts", "Instagram and Facebook advertisements", "Website product pages", "E-commerce platforms", "Digital marketing campaigns", "Product launch promotions"];
 
 const igIcon = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg>';
-const MENU_IMG = { "/": "ph-silk", "/about": "ph-fashion", "/services": "ph-studio", "/portfolio": "ph-jewellery", "/ugc-studio": "ph-skincare", "/brand-collaborations": "ph-perfume", "/media-kit": "ph-suite", "/work-with-me": "ph-dining", "/contact": "ph-travel" };
+const MENU_IMG = { "/": "ig-07", "/about": "ig-03", "/services": "ig-21", "/portfolio": "ig-13", "/ugc-studio": "ig-11", "/brand-collaborations": "ig-19", "/media-kit": "ig-01", "/work-with-me": "ig-09", "/contact": "ig-27" };
 const chars = (s) => s; // split at runtime (keeps markup readable for crawlers)
 
 function layout({ path: p, title, description, body, theme = "light", jsonld = [] }) {
   const url = SITE + (p === "/" ? "/" : p);
   const person = {
     "@context": "https://schema.org", "@type": "Person", name: "Shilpa Dasari", url: SITE + "/",
-    jobTitle: "Premium Content Creator, UGC Creator and Brand Collaborator",
-    description: "Digital content creator, UGC creator, brand storyteller, creative collaborator and lifestyle content creator.",
+    jobTitle: "Digital creator",
+    description: "Digital creator sharing fashion, travel and lifestyle stories; UGC creator and brand collaborator.",
     sameAs: [IG], knowsAbout: ["Content creation", "User-generated content", "Brand storytelling", "Brand collaborations", "Lifestyle content"],
   };
   const ld = [person, { "@context": "https://schema.org", "@type": "WebPage", name: title, url, description, isPartOf: { "@type": "WebSite", name: "Shilpa Dasari", url: SITE + "/" } }, ...jsonld];
@@ -122,17 +123,23 @@ ${body}
 </html>`;
 }
 
-const pageHero = (eyebrow, title, lead, img = "ph-silk") => `<section class="phero">
+const pageHero = (eyebrow, title, lead, img = "ig-07") => `<section class="phero">
   <div class="phero__t"><span class="eyebrow" data-fade>${eyebrow}</span><h1 class="k-title" data-chars>${title}</h1>${lead ? `<p class="lead" data-fade>${lead}</p>` : ""}</div>
-  <div class="phero__img" data-parallax-wrap>${glimg(img, "phero__fig", { eager: true, sizes: "100vw" })}</div>
+  <div class="phero__img" data-parallax-wrap>${glimg(img, "phero__fig", { eager: true, sizes: "100vw", focus: 0.24 })}</div>
 </section>`;
 const kicker = (eyebrow, h, extra = "") => `<div class="sh"><span class="eyebrow" data-fade>${eyebrow}</span><h2 class="k-title" data-chars>${h}</h2>${extra}</div>`;
 const steps = () => `<ol class="steps">${STEPS.map(([t, d], i) => `<li class="step" data-fade><span class="step__n">0${i + 1}</span><div><h3>Step ${i + 1}: ${t}</h3><p>${d}</p></div></li>`).join("")}</ol>`;
 const catList = (list = CATEGORIES) => `<ul class="clist" data-hoverimg>${list.map((c, i) => `<li data-img="${IMGS[i % IMGS.length].image.webp[0]}"><span class="clist__n">${String(i + 1).padStart(2, "0")}</span><span class="clist__t">${c}</span></li>`).join("")}</ul>`;
 const serviceCols = (list = SERVICES) => `<div class="svc">${list.map(([t, d, items], i) => `<article class="svc__item" data-fade><span class="svc__n">0${i + 1}</span><h3 aria-level="2">${t}</h3><p>${d}</p><ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul></article>`).join("")}</div>`;
-const igCard = () => `<a class="igc" href="${IG}" target="_blank" rel="noopener" data-cursor="Open"><span class="igc__ring">${igIcon}</span><span class="igc__t"><small>Follow the story</small><b>@shilpa_dasari</b></span><span class="igc__go">Instagram ↗</span></a>`;
+const verified = '<svg class="vbadge" viewBox="0 0 24 24" width="16" height="16" role="img" aria-label="Verified on Instagram"><path fill="#A3844F" d="M12 1.6l2.5 1.9 3.1-.2 1.2 2.9 2.8 1.4-.4 3.1 1.6 2.7-1.9 2.5.2 3.1-3 1-1.7 2.6-3-.8-3 .8-1.7-2.6-3-1 .2-3.1L1.9 13l1.6-2.7-.4-3.1 2.8-1.4 1.2-2.9 3.1.2z"/><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 12.3l2.7 2.6L16 9.6"/></svg>';
+const PS = PRO.stats || {};
+const statLine = `${PS.posts} posts · ${PS.followers} followers · as of ${PS.asOf}`;
+const igCard = () => `<a class="igc" href="${IG}" target="_blank" rel="noopener" data-cursor="Open"><span class="igc__ring">${igIcon}</span><span class="igc__t"><small>Follow the story · ${esc(PRO.title || "Digital creator")}</small><b>@shilpa_dasari ${verified}</b><em class="igc__m">${statLine}</em></span><span class="igc__go">Instagram ↗</span></a>`;
+const TAGGED = [["@as.label", "Outfit tag", "DW1Jco9CX9i"], ["@cords_theory", "Outfit tag", "DTuFV3CkkVf"], ["Kérastase", "Featured in a pinned post", ""], ["Taj Lake Palace, Udaipur", "Stay &amp; location tag", "DXi_bKviS2T"], ["Tajpuri Resort &amp; Spa", "Location tag", "DLTrrMopaz1"]];
+const taggedList = () => `<ul class="tagged">${TAGGED.map(([n, c, code]) => `<li data-fade>${code ? `<a href="https://www.instagram.com/p/${code}/" target="_blank" rel="noopener"><b>${n}</b><span>${c} ↗</span></a>` : `<div><b>${n}</b><span>${c}</span></div>`}</li>`).join("")}</ul>`;
+const hodo = () => `<section class="hodo" data-theme="dark"><div class="hodo__in">${kicker("Hodophile", "A lover of <em>travel.</em>", '<p class="lead" data-fade>Fashion, travel and lifestyle — told from airports, heritage hotels, rooftop dinners and wherever the next story is.</p>')}<ul class="hl" data-fade aria-label="Instagram story highlights">${(PRO.highlights || []).map((h) => `<li>${esc(h)}</li>`).join("")}</ul></div></section>`;
 const finale = (h = "Let's <em>create.</em>") => `<section class="finale" data-theme="dark"><div class="finale__in"><span class="eyebrow" data-fade>Let's create together</span><h2 class="finale__h" data-chars>${h}</h2><p class="lead" data-fade>Every collaboration begins with a conversation — tailored to your brand, scope, deliverables and usage rights.</p><div class="btns" data-fade><a class="btn btn--light" href="/work-with-me#enquiry" data-magnetic>Collaborate With Me</a><a class="btn btn--ghost-light" href="/media-kit#request" data-magnetic>Request Media Kit</a></div></div></section>`;
-const archive = (title = "The <em>archive</em>") => `<section class="archive" data-theme="dark"><div class="archive__head">${kicker("Posts &amp; stories", title, '<p class="muted" data-fade>Drag or scroll to turn the carousel. Her Instagram posts appear here as they are published.</p>')}</div><div class="cyl" data-cyl data-cursor="Drag" tabindex="0" aria-label="3D carousel of posts. Use arrow keys to rotate."><div class="cyl__ring"></div></div></section>`;
+const archive = (title = "The <em>archive</em>") => `<section class="archive" data-theme="dark"><div class="archive__head">${kicker("Posts &amp; stories", title, '<p class="muted" data-fade>Drag or scroll to turn the carousel. Select a post to open it — every image links to the original on Instagram.</p>')}</div><div class="cyl" data-cyl data-cursor="Drag" tabindex="0" aria-label="3D carousel of posts. Use arrow keys to rotate."><div class="cyl__ring"></div></div></section>`;
 const reelsBand = () => `<section class="reelband" data-theme="dark"><div class="reelband__head">${kicker("Reels", "Cinematic <em>stories</em>")}<button type="button" class="btn btn--light" data-play-reels data-magnetic>▶ Play reels</button></div><div class="reelrow" data-reelrow></div></section>`;
 // ---------- form helpers ----------
 const f = (name, label, { type = "text", req = false, full = false, ph = "", auto = "", opts = null, rows = 0 } = {}) => {
@@ -216,7 +223,7 @@ pages.push({ file: "index.html", path: "/", title: "Shilpa Dasari — Premium Co
   description: "Creating stories that make brands unforgettable. Premium content creation, authentic UGC, storytelling and exclusive brand collaborations by Shilpa Dasari.",
   body: `<section class="hero" data-hero>
   <canvas class="hero__gl" aria-hidden="true"></canvas>
-  <div class="hero__fallback" aria-hidden="true">${["ph-silk", "ph-perfume", "ph-travel"].map((id, i) => `<div class="hf hf--${i}">${pic(id, "", { eager: i === 0, sizes: "40vw" })}</div>`).join("")}</div>
+  <div class="hero__fallback" aria-hidden="true">${["ig-07", "ig-19", "ig-01"].map((id, i) => `<div class="hf hf--${i}">${pic(id, "", { eager: i === 0, sizes: "40vw" })}</div>`).join("")}</div>
   <div class="hero__copy">
     <span class="eyebrow" data-fade>Shilpa Dasari · Content Creator &amp; Brand Collaborator</span>
     <h1 class="hero__h" data-chars><span class="l">Creating Stories</span> <span class="l">That Make Brands</span> <span class="l"><em>Unforgettable.</em></span></h1>
@@ -228,8 +235,8 @@ pages.push({ file: "index.html", path: "/", title: "Shilpa Dasari — Premium Co
 </section>
 <section class="kin" aria-label="Professional identity"><div class="kin__row" data-marquee="1"><div class="kin__t">${[...IDENTITY.slice(0, 3), ...IDENTITY.slice(0, 3)].map((x) => `<span>${x}</span>`).join("")}</div></div><div class="kin__row kin__row--o" data-marquee="-1"><div class="kin__t">${[...IDENTITY.slice(2), ...IDENTITY.slice(2)].map((x) => `<span>${x}</span>`).join("")}</div></div></section>
 <section class="manifesto" id="intro">
-  <div class="manifesto__img manifesto__img--a" data-depth="-14">${glimg("ph-jewellery", "", { sizes: "30vw" })}</div>
-  <div class="manifesto__img manifesto__img--b" data-depth="18">${glimg("ph-skincare", "", { sizes: "26vw" })}</div>
+  <div class="manifesto__img manifesto__img--a" data-depth="-14">${glimg("ig-23", "", { sizes: "30vw" })}</div>
+  <div class="manifesto__img manifesto__img--b" data-depth="18">${glimg("ig-05", "", { sizes: "26vw" })}</div>
   <span class="eyebrow" data-fade>The approach</span>
   <p class="manifesto__p" data-words>Quality over quantity. Creativity over conventional advertising. Meaningful partnerships over ordinary promotions.</p>
   <p class="manifesto__s" data-fade>Content crafted with elegance, creativity and authenticity — for premium and niche brands rather than mass-market promotions.</p>
@@ -239,13 +246,13 @@ pages.push({ file: "index.html", path: "/", title: "Shilpa Dasari — Premium Co
 <section class="hs" data-hs>
   <div class="hs__track">
     <div class="hs__panel hs__intro"><span class="eyebrow">Services</span><h2 class="k-title" data-chars>Content crafted to <em>elevate.</em></h2><p class="lead">Five disciplines, one standard — every collaboration tailored to the brand.</p><span class="hs__hint" aria-hidden="true">Scroll →</span></div>
-    ${SERVICES.map(([t, d, items], i) => `<article class="hs__panel hs__svc"><div class="hs__img">${glimg(["ph-studio", "ph-skincare", "ph-suite", "ph-perfume", "ph-fashion"][i], "", { sizes: "(max-width:760px) 80vw, 34vw" })}</div><div class="hs__txt"><span class="hs__n">0${i + 1}</span><h3>${t}</h3><p>${d}</p><ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul></div></article>`).join("")}
+    ${SERVICES.map(([t, d, items], i) => `<article class="hs__panel hs__svc"><div class="hs__img">${glimg(["ig-09", "ig-23", "ig-21", "ig-15", "ig-01"][i], "", { sizes: "(max-width:760px) 80vw, 34vw" })}</div><div class="hs__txt"><span class="hs__n">0${i + 1}</span><h3>${t}</h3><p>${d}</p><ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul></div></article>`).join("")}
   </div>
 </section>
 ${archive()}
 ${reelsBand()}
 <section class="split split--ugc">
-  <div class="split__img" data-depth="-10">${glimg("ph-skincare", "", { sizes: "(max-width:760px) 90vw, 44vw" })}</div>
+  <div class="split__img" data-depth="-10">${glimg("ig-11", "", { sizes: "(max-width:760px) 90vw, 44vw" })}</div>
   <div class="split__t"><span class="eyebrow" data-fade>UGC Studio</span><h2 class="k-title" data-chars>Authentic Content. <em>Premium Execution.</em></h2><p class="lead" data-fade>Engage Shilpa for content made for your own channels — ads, product pages, e-commerce and launches — without it needing to be published on her personal Instagram.</p><a class="btn btn--line" href="/ugc-studio" data-fade data-magnetic>Discover UGC Studio</a></div>
 </section>
 <section class="cats">${kicker("Brands we create for", "Premium &amp; niche, <em>by design.</em>")}${catList()}</section>
@@ -256,13 +263,14 @@ ${finale("Let's make your brand <em>unforgettable.</em>")}`,
 
 pages.push({ file: "about.html", path: "/about", title: "About Shilpa Dasari — Content Creator & Brand Storyteller",
   description: "Meet Shilpa Dasari: digital content creator, UGC creator, brand storyteller, creative collaborator and lifestyle content creator.",
-  body: `${pageHero("About Shilpa", "Elegance, creativity &amp; <em>authenticity.</em>", "Shilpa Dasari is a digital content creator and brand collaborator building stories for premium and niche brands.", "ph-fashion")}
+  body: `${pageHero("About Shilpa", "Elegance, creativity &amp; <em>authenticity.</em>", "Shilpa Dasari is a digital creator sharing fashion, travel and lifestyle stories — and open to meaningful brand collaborations.", "ig-03")}
 <section class="about">
-  <div class="about__img" data-depth="-8"><div class="portrait" data-slot="portrait">${glimg("ph-silk", "", { sizes: "(max-width:760px) 90vw, 40vw" })}</div></div>
+  <div class="about__img" data-depth="-8"><div class="portrait" data-slot="portrait">${glimg("ig-03", "", { sizes: "(max-width:760px) 90vw, 40vw" })}</div></div>
   <div class="about__t"><span class="eyebrow" data-fade>The creator</span>
-    <div data-bio><p class="lead" data-fade>Shilpa creates content that brings brands to life through creative storytelling, refined visuals and genuine experiences — designed to connect with audiences and leave a lasting impression.</p><p data-fade>Her work spans premium content creation, UGC, brand awareness campaigns, exclusive collaborations and creative campaign development, with a focus on brands that value quality, craft and distinctiveness.</p></div>
+    <div data-bio><p class="lead" data-fade>Shilpa Dasari is a digital creator sharing fashion, travel and lifestyle stories on Instagram — and a self-declared hodophile, a lover of travel.</p><p data-fade>Her feed moves from festive sarees and evening wear to airport looks, heritage stays and rooftop dinners, with story highlights on Hospitality, Home and Fam Bam. She has tagged brands and places including As Label, Cords Theory, Kérastase, Taj Lake Palace and Tajpuri Resort &amp; Spa.</p><p data-fade>Brands interested in working together can start with the collaboration enquiry form.</p></div>
     <h3 data-fade aria-level="2">Professional identity</h3><ul class="tags" data-fade>${IDENTITY.map((x) => `<li>${x}</li>`).join("")}</ul></div>
 </section>
+${hodo()}
 <section class="values" data-theme="dark">${kicker("Values", "What every collaboration <em>stands for.</em>")}<div class="vgrid">${[["Quality over quantity", "Fewer, more meaningful collaborations — each given the attention it deserves."], ["Creativity over convention", "Storytelling and creative direction in place of conventional advertising."], ["Meaningful partnerships", "Partnerships with brands whose values and aesthetics genuinely align."]].map(([t, d], i) => `<article class="vcard" data-fade data-tilt><span class="vcard__n">0${i + 1}</span><h3>${t}</h3><p>${d}</p></article>`).join("")}</div></section>
 <section class="insta">${igCard()}</section>
 ${finale("Where creativity meets <em>brand identity.</em>")}`,
@@ -270,7 +278,7 @@ ${finale("Where creativity meets <em>brand identity.</em>")}`,
 
 pages.push({ file: "services.html", path: "/services", title: "Services — Content Creation, UGC & Brand Collaborations | Shilpa Dasari",
   description: "Premium content creation, UGC, brand awareness, exclusive brand collaborations and creative campaign development by Shilpa Dasari.",
-  body: `${pageHero("Services", "Creative services for <em>premium</em> brands.", "From cinematic reels to advertising-ready UGC and long-term partnerships — every service is tailored to the brand, scope and campaign.", "ph-studio")}
+  body: `${pageHero("Services", "Creative services for <em>premium</em> brands.", "From cinematic reels to advertising-ready UGC and long-term partnerships — every service is tailored to the brand, scope and campaign.", "ig-19")}
 <section class="block">${serviceCols()}<p class="notice" data-fade>Fixed pricing is not displayed. Every collaboration is based on the brand, scope, deliverables, usage rights and campaign requirements.</p></section>
 <section class="cats" data-theme="dark">${kicker("Target brand categories", "Focused on <em>premium &amp; niche</em> businesses.")}${catList()}</section>
 ${finale("Have a campaign <em>in mind?</em>")}`,
@@ -278,7 +286,7 @@ ${finale("Have a campaign <em>in mind?</em>")}`,
 
 pages.push({ file: "portfolio.html", path: "/portfolio", title: "Portfolio — Campaigns, UGC & Reels | Shilpa Dasari",
   description: "An editorial portfolio of brand campaigns, UGC videos, fashion, beauty, food, travel, product photography and cinematic reels by Shilpa Dasari.",
-  body: `${pageHero("Portfolio", "Stories, <em>beautifully</em> told.", "Brand campaigns, UGC, lifestyle and cinematic work — filter by category.", "ph-jewellery")}
+  body: `${pageHero("Portfolio", "Stories, <em>beautifully</em> told.", "Brand campaigns, UGC, lifestyle and cinematic work — filter by category.", "ig-07")}
 ${archive("Turn the <em>archive</em>")}
 <section class="block block--pf">
   <div class="filters" role="group" aria-label="Filter portfolio"><button type="button" aria-pressed="true" data-filter="all">All</button>${PCATS.map(([k, l]) => `<button type="button" aria-pressed="false" data-filter="${k}">${l}</button>`).join("")}</div>
@@ -292,8 +300,8 @@ ${finale("Imagine your brand <em>here.</em>")}`,
 
 pages.push({ file: "ugc-studio.html", path: "/ugc-studio", title: "UGC Studio — Authentic Content, Premium Execution | Shilpa Dasari",
   description: "Professionally created UGC for brand social accounts, Instagram and Facebook ads, product pages, e-commerce and launches — no posting on a personal account required.",
-  body: `${pageHero("UGC Studio", "Authentic Content. <em>Premium Execution.</em>", "Brands can engage Shilpa for content creation without necessarily requiring the content to be published on her personal Instagram account.", "ph-skincare")}
-<section class="split"><div class="split__img" data-depth="-10">${glimg("ph-perfume", "", { sizes: "(max-width:760px) 90vw, 44vw" })}</div><div class="split__t"><span class="eyebrow" data-fade>Why UGC</span><h2 class="k-title" data-chars>Content that feels <em>real</em> — and performs like it.</h2><p class="lead" data-fade>User-generated content brings an authentic, relatable voice to your brand. Created with a premium eye, it builds trust and gives your campaigns ready-to-use assets for every channel.</p><p data-fade>You receive professionally produced content for your own channels, shaped around your product, audience and usage requirements.</p></div></section>
+  body: `${pageHero("UGC Studio", "Authentic Content. <em>Premium Execution.</em>", "Brands can engage Shilpa for content creation without necessarily requiring the content to be published on her personal Instagram account.", "ig-11")}
+<section class="split"><div class="split__img" data-depth="-10">${glimg("ig-12", "", { sizes: "(max-width:760px) 90vw, 44vw" })}</div><div class="split__t"><span class="eyebrow" data-fade>Why UGC</span><h2 class="k-title" data-chars>Content that feels <em>real</em> — and performs like it.</h2><p class="lead" data-fade>User-generated content brings an authentic, relatable voice to your brand. Created with a premium eye, it builds trust and gives your campaigns ready-to-use assets for every channel.</p><p data-fade>You receive professionally produced content for your own channels, shaped around your product, audience and usage requirements.</p></div></section>
 <section class="cats" data-theme="dark">${kicker("Created for", "Wherever your brand <em>lives.</em>")}${catList(UGC_USES)}</section>
 <section class="block">${kicker("What's included", "UGC <em>formats</em>")}${serviceCols([SERVICES[1]])}</section>
 <section class="formsec" id="ugc-enquiry"><div class="formsec__l">${kicker("UGC enquiry", "Tell us about your <em>product.</em>", '<p class="muted" data-fade>No fixed pricing — every UGC project is scoped around deliverables and usage rights.</p>')}</div><div class="form-card">${UGC_FORM}</div></section>`,
@@ -301,16 +309,17 @@ pages.push({ file: "ugc-studio.html", path: "/ugc-studio", title: "UGC Studio �
 
 pages.push({ file: "brand-collaborations.html", path: "/brand-collaborations", title: "Brand Collaborations | Shilpa Dasari",
   description: "Confirmed and approved brand collaborations, campaign highlights and testimonials from Shilpa Dasari's partnerships.",
-  body: `${pageHero("Brand Collaborations", "Partnerships built on <em>shared values.</em>", "A curated showcase of confirmed and approved collaborations.", "ph-perfume")}
+  body: `${pageHero("Brand Collaborations", "Partnerships built on <em>shared values.</em>", "A curated showcase of confirmed and approved collaborations.", "ig-09")}
 <section class="block"><div data-logos></div><div data-collabs><p class="muted">Loading collaborations…</p></div></section>
-<section class="block block--tint">${kicker("Testimonials", "In their <em>words.</em>")}<div data-testimonials></div></section>
+<section class="block block--tint tagged-sec">${kicker("Featured / tagged", "Brands &amp; places <em>she has tagged</em>", '<p class="muted" data-fade>Brands and places Shilpa has tagged in her Instagram posts. Tagging is not a statement of a paid partnership or endorsement — confirmed collaborations are listed above once they are approved.</p>')}${taggedList()}</section>
+<section class="block">${kicker("Testimonials", "In their <em>words.</em>")}<div data-testimonials></div></section>
 ${finale("Become the next <em>story.</em>")}`,
 });
 
 pages.push({ file: "media-kit.html", path: "/media-kit", title: "Media Kit — Shilpa Dasari",
   description: "Request Shilpa Dasari's media kit: creator introduction, content categories, audience insights, services and partnership opportunities.",
-  body: `${pageHero("Media Kit", "Everything a brand needs to <em>know.</em>", "An overview of the creator, content, audience and partnership opportunities. Request the full media kit below.", "ph-suite")}
-<section class="split"><div class="split__t"><span class="eyebrow" data-fade>Creator introduction</span><h2 class="k-title" data-chars>Shilpa <em>Dasari</em></h2><p class="muted" data-fade>Premium Content Creator | UGC Creator | Brand Collaborator</p><div data-mk-intro><p class="lead" data-fade>A digital content creator and brand storyteller focused on premium and niche brands — creating elegant, authentic content and meaningful collaborations.</p></div></div><div class="split__img" data-depth="10">${glimg("ph-fashion", "", { sizes: "(max-width:760px) 90vw, 40vw" })}</div></section>
+  body: `${pageHero("Media Kit", "Everything a brand needs to <em>know.</em>", "An overview of the creator, content, audience and partnership opportunities. Request the full media kit below.", "ig-01")}
+<section class="split"><div class="split__t"><span class="eyebrow" data-fade>Creator introduction</span><h2 class="k-title" data-chars>Shilpa <em>Dasari</em></h2><p class="muted" data-fade>Premium Content Creator | UGC Creator | Brand Collaborator</p><div data-mk-intro><p class="lead" data-fade>A digital creator in fashion, travel and lifestyle — creating elegant, authentic content and meaningful collaborations with premium and niche brands.</p></div></div><div class="split__img" data-depth="10">${glimg("ig-13", "", { sizes: "(max-width:760px) 90vw, 40vw" })}</div></section>
 <section class="block block--tint">${kicker("Audience &amp; reach", "Audience <em>insights</em>")}<div data-stats></div></section>
 <section class="block">${kicker("Professional photographs", "The <em>look</em>")}<div data-photos></div></section>
 <section class="block" data-theme="dark">${kicker("Inside the media kit", "What's <em>included</em>")}<div class="kit">${[["Creator introduction", "Who Shilpa is and the stories she tells."], ["Professional photographs", "Editorial portraits and lifestyle imagery."], ["Content categories", "Fashion, beauty, lifestyle, food, travel and more."], ["Audience demographics", "Who the content reaches."], ["Instagram follower count", "Current, verified figures."], ["Average reach", "Typical reach across content formats."], ["Engagement statistics", "How the audience interacts."], ["Previous collaborations", "Confirmed and approved partnerships."], ["Available services", "Content, UGC, awareness and collaborations."], ["Partnership opportunities", "Campaigns, ambassadorships and experiences."]].map(([t, d], i) => `<div class="kit__item" data-fade><span>${String(i + 1).padStart(2, "0")}</span><h3>${t}</h3><p>${d}</p></div>`).join("")}</div></section>
@@ -320,14 +329,14 @@ pages.push({ file: "media-kit.html", path: "/media-kit", title: "Media Kit — S
 
 pages.push({ file: "work-with-me.html", path: "/work-with-me", title: "Work With Me — Collaboration Process | Shilpa Dasari",
   description: "How brand collaborations with Shilpa Dasari work: a five-step process from requirements to delivery, tailored to every brand. Submit a collaboration enquiry.",
-  body: `${pageHero("Work With Me", "The collaboration <em>process.</em>", "Five considered steps, from your first brief to final, approved content.", "ph-dining")}
+  body: `${pageHero("Work With Me", "The collaboration <em>process.</em>", "Five considered steps, from your first brief to final, approved content.", "ig-13")}
 <section class="process"><div class="process__l">${kicker("Process", "Five <em>steps.</em>", '<p class="notice" data-fade>There is no fixed pricing. Every collaboration is based on the brand, scope, deliverables, usage rights and campaign requirements, and you receive a customised proposal.</p>')}</div><div class="process__r">${steps()}</div></section>
 <section class="formsec formsec--wide" id="enquiry"><div class="formsec__l">${kicker("Step 1", "Brand collaboration <em>enquiry</em>", '<p class="muted" data-fade>Share your brand requirements — the more detail, the more tailored the proposal.</p>')}</div><div class="form-card">${COLLAB_FORM}</div></section>`,
 });
 
 pages.push({ file: "contact.html", path: "/contact", title: "Contact Shilpa Dasari — Brand Enquiries",
   description: "Contact Shilpa Dasari for brand collaborations, UGC and content creation enquiries.",
-  body: `${pageHero("Contact", "Let's <em>connect.</em>", "For collaborations, UGC and content enquiries.", "ph-travel")}
+  body: `${pageHero("Contact", "Let's <em>connect.</em>", "For collaborations, UGC and content enquiries.", "ig-27")}
 <section class="formsec"><div class="formsec__l"><span class="eyebrow" data-fade>Shilpa Dasari</span><p data-fade style="margin:16px 0 30px">Premium Content Creator | UGC Creator | Brand Collaborator</p>
 <div class="contact-list" data-contact data-fade><a href="${IG}" target="_blank" rel="noopener"><small>Instagram</small><span>@shilpa_dasari</span></a></div>
 <div class="btns" data-fade style="margin-top:30px"><a class="btn btn--solid" href="/work-with-me#enquiry" data-magnetic>Collaborate With Me</a><a class="btn btn--line" href="/media-kit#request" data-magnetic>Request Media Kit</a></div></div>
@@ -335,7 +344,7 @@ pages.push({ file: "contact.html", path: "/contact", title: "Contact Shilpa Dasa
 });
 
 pages.push({ file: "404.html", path: "/404", title: "Page not found — Shilpa Dasari", description: "This page could not be found.",
-  body: `${pageHero("404", "This page has <em>moved on.</em>", "The page you were looking for isn't here.", "ph-studio")}<section class="block"><a class="btn btn--solid" href="/">Return home</a></section>` });
+  body: `${pageHero("404", "This page has <em>moved on.</em>", "The page you were looking for isn't here.", "ig-20")}<section class="block"><a class="btn btn--solid" href="/">Return home</a></section>` });
 
 for (const pg of pages) out(pg.file, layout(pg));
 

@@ -13,7 +13,7 @@ const mobileNow = () => !FINE || innerWidth < 900;
 const root = document.documentElement;
 if (!REDUCED) root.classList.add("js-motion");
 
-let DATA = null, MANI = null, MEDIA = [], REELS = [];
+let DATA = null, MANI = null, MEDIA = [], REELS = [], ALLIG = [], FEATURED = [];
 let GL = null, planes = null, wipe = null, motion = null, hero = null, pageCleanup = [];
 
 // ---------------------------------------------------------------- data
@@ -24,26 +24,33 @@ const dataReady = Promise.all([
 
 const isVideo = (m) => m && /^video\//.test(m.type || "");
 function buildMedia() {
-  const real = [], ph = [];
+  const real = [], igAll = [];
   for (const p of DATA.portfolio || []) {
     const img = (p.media || []).find((m) => !isVideo(m)), vid = (p.media || []).find(isVideo);
     if (!img && !vid && !p.reelUrl) continue;
     real.push({ id: p.id, pid: p.id, title: p.title || p.brand || "", brand: p.brand || "", category: p.category, img: img ? img.url : "", video: vid ? { mp4: vid.url, type: vid.type } : null, reelUrl: p.reelUrl || "", placeholder: false });
   }
+  const ph = [];
   for (const it of MANI.items || []) {
-    const e = { id: it.id, title: it.caption || "", caption: it.caption || "", alt: it.alt || "", category: it.category || "", permalink: it.permalink || "", placeholder: !!it.placeholder,
+    const e = { id: it.id, title: it.title || it.caption || "", caption: it.caption || "", alt: it.alt || "", category: it.category || "", permalink: it.permalink || "", placeholder: !!it.placeholder, reel: !!it.reel, primary: !!it.primary, heroRank: it.heroRank || 0, place: it.place || "", brands: it.brands || [],
+      w: it.image ? it.image.w : 0, h: it.image ? it.image.h : 0,
       img: it.image ? it.image.webp[0] : it.video ? it.video.poster : "", imgL: it.image ? it.image.webp[1] : "", avif: it.image ? it.image.avif : null, video: it.video ? { mp4: it.video.mp4, webm: it.video.webm, poster: it.video.poster } : null };
-    (it.placeholder ? ph : real).push(e);
+    (it.placeholder ? ph : igAll).push(e);
   }
-  MEDIA = real.length >= 8 ? real : [...real, ...ph];
-  REELS = [...real.filter((x) => x.video || x.reelUrl), ...(real.filter((x) => x.video || x.reelUrl).length >= 3 ? [] : ph.filter((x) => x.video))];
+  const prim = igAll.filter((x) => x.primary);
+  ALLIG = igAll;
+  FEATURED = igAll.filter((x) => x.heroRank).sort((a, b) => a.heroRank - b.heroRank);
+  MEDIA = [...real, ...(prim.length ? prim : igAll), ...(real.length + igAll.length ? [] : ph)];
+  REELS = [...real.filter((x) => x.video || x.reelUrl), ...prim.filter((x) => x.reel || x.video)];
+  if (!REELS.length) REELS = ph.filter((x) => x.video);
 }
 
 // ---------------------------------------------------------------- helpers
 function waLink(num, text) { const n = String(num || "").replace(/\D/g, ""); return n ? `https://wa.me/${n}${text ? `?text=${encodeURIComponent(text)}` : ""}` : ""; }
 const mediaTag = (m, eager) => isVideo(m) ? `<video src="${esc(m.url)}#t=0.1" muted playsinline loop preload="metadata"></video>` : `<img src="${esc(m.url)}" alt="${esc(m.name || "")}" loading="${eager ? "eager" : "lazy"}" decoding="async">`;
 const empty = (t, p) => `<div class="empty"><span class="orn">✦</span><h3 aria-level="2">${t}</h3><p>${p}</p></div>`;
-const imgOf = (e, sizes = "(max-width:760px) 90vw, 40vw") => e.avif ? `<picture><source type="image/avif" srcset="${e.avif[0]} 800w, ${e.avif[1]} 1600w" sizes="${sizes}"><img src="${e.img}" srcset="${e.img} 800w, ${e.imgL} 1600w" sizes="${sizes}" alt="${esc(e.alt || e.title)}" loading="lazy" decoding="async"></picture>` : `<img src="${esc(e.img)}" alt="${esc(e.alt || e.title)}" loading="lazy" decoding="async">`;
+const dim = (e) => (e.w && e.h ? ` width="${e.w}" height="${e.h}"` : "");
+const imgOf = (e, sizes = "(max-width:760px) 90vw, 40vw") => e.avif ? `<picture><source type="image/avif" srcset="${e.avif[0]} 720w, ${e.avif[1]} 1440w" sizes="${sizes}"><img src="${e.img}" srcset="${e.img} 720w, ${e.imgL} 1440w" sizes="${sizes}" alt="${esc(e.alt || e.title)}"${dim(e)} loading="lazy" decoding="async"></picture>` : `<img src="${esc(e.img)}" alt="${esc(e.alt || e.title)}" loading="lazy" decoding="async">`;
 const gfig = (e, sizes) => `<figure class="gimg" data-gl data-gl-src="${esc(e.img)}">${e.img ? imgOf(e, sizes) : '<span class="card__ph">✦</span>'}${e.placeholder ? '<span class="pv">Preview imagery</span>' : ""}</figure>`;
 
 // ---------------------------------------------------------------- global chrome
@@ -107,20 +114,21 @@ function renderPage(main) {
   if (mki && s.mediaKitIntro) mki.innerHTML = s.mediaKitIntro.split(/\n{2,}/).map((p, i) => `<p class="${i ? "" : "lead"}">${esc(p)}</p>`).join("");
   const st = $("[data-stats]", main);
   if (st) {
-    const x = s.stats;
-    const items = x ? [["Instagram followers", x.followers], ["Average reach", x.avgReach], ["Engagement", x.engagement]].filter(([, v]) => v) : [];
-    st.innerHTML = items.length || (x && x.demographics)
-      ? `${items.length ? `<div class="stats">${items.map(([l, v]) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join("")}</div>` : ""}${x.demographics ? `<p class="notice" style="white-space:pre-line"><strong>Audience demographics</strong><br>${esc(x.demographics)}</p>` : ""}${x.asOf ? `<p class="muted" style="font-size:13px;margin-top:12px">Figures as of ${esc(x.asOf)}.</p>` : ""}`
+    const x = s.stats || {}, P = (MANI.profile && MANI.profile.stats) || {};
+    const items = [["Instagram posts", x.posts || P.posts], ["Instagram followers", x.followers || P.followers], ["Average reach", x.avgReach], ["Engagement", x.engagement]].filter(([, v]) => v);
+    const asOf = x.followers || x.avgReach || x.engagement ? x.asOf : P.asOf;
+    st.innerHTML = items.length
+      ? `<div class="stats">${items.map(([l, v]) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join("")}</div>${x.demographics ? `<p class="notice" style="white-space:pre-line"><strong>Audience demographics</strong><br>${esc(x.demographics)}</p>` : ""}${asOf ? `<p class="muted" style="font-size:13px;margin-top:12px">Figures from her public Instagram profile, as of ${esc(asOf)}. Reach, engagement and audience demographics are shared in the full media kit.</p>` : ""}`
       : empty("Shared in the full media kit", "Follower count, average reach, engagement and audience demographics are included in the media kit and published here once verified.");
   }
   const ph = $("[data-photos]", main);
-  if (ph) ph.innerHTML = (s.photos || []).length ? `<div class="photos">${s.photos.map((m) => `<figure class="gimg" data-gl data-gl-src="${esc(m.url)}">${mediaTag(m)}</figure>`).join("")}</div>` : `<div class="photos">${MEDIA.filter((m) => m.img).slice(0, 4).map((e) => gfig(e, "25vw")).join("")}</div><p class="muted" style="margin-top:16px;font-size:14px">Professional photographs will appear here once published.</p>`;
+  if (ph) ph.innerHTML = (s.photos || []).length ? `<div class="photos">${s.photos.map((m) => `<figure class="gimg" data-gl data-gl-src="${esc(m.url)}">${mediaTag(m)}</figure>`).join("")}</div>` : `<div class="photos">${[...FEATURED.slice(1, 5)].map((e) => gfig(e, "25vw")).join("")}</div><p class="muted" style="margin-top:16px;font-size:14px">Photographs from her <a href="https://www.instagram.com/shilpa_dasari/" target="_blank" rel="noopener">Instagram</a>. Professional media-kit photography is shared in the full kit.</p>`;
   renderWork(main); renderPortfolio(main); renderCollabs(main); renderCylinder(main); renderReelRow(main);
 }
 
 function renderWork(main) {
   const host = $("[data-work]", main); if (!host) return;
-  host.innerHTML = MEDIA.filter((m) => m.img).slice(0, 6).map((e) => `<button type="button" class="witem" data-media="${esc(e.id)}" data-cursor="View"><span class="witem__m"><span>${esc(CAT[e.category] || "Portfolio")}</span><span>${e.placeholder ? "Preview" : esc(e.brand || "")}</span></span>${gfig(e)}<span class="witem__t">${esc(e.title)}</span></button>`).join("");
+  host.innerHTML = [...MEDIA.filter((m) => m.pid && m.img), ...(FEATURED.length ? FEATURED : MEDIA)].filter((m) => m.img).slice(0, 6).map((e) => `<button type="button" class="witem" data-media="${esc(e.id)}" data-cursor="View"><span class="witem__m"><span>${esc(CAT[e.category] || "Portfolio")}</span><span>${e.placeholder ? "Preview" : esc(e.brand || e.place || "")}</span></span>${gfig(e)}<span class="witem__t">${esc(e.title)}</span></button>`).join("");
   $$(".witem", host).forEach((b) => b.addEventListener("click", () => openMedia(b.dataset.media)));
 }
 
@@ -135,10 +143,13 @@ function renderPortfolio(main) {
   const host = $("[data-portfolio]", main); if (!host) return;
   $$(".filters button", main).forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.filter === filter)); b.onclick = () => { filter = b.dataset.filter; history.replaceState(history.state, "", filter === "all" ? location.pathname : `#cat=${filter}`); renderPortfolio(main); }; });
   const list = (DATA.portfolio || []).filter((p) => filter === "all" || p.category === filter);
+  const igs = MEDIA.filter((m) => !m.pid && m.permalink && m.img && !m.placeholder && (filter === "all" || m.category === filter));
   const phs = MEDIA.filter((m) => m.placeholder && m.img && (filter === "all" || m.category === filter));
-  host.innerHTML = list.length ? `<div class="grid">${list.map(card).join("")}</div>`
-    : (DATA.portfolio || []).length ? empty("Nothing here yet", "New work in this category will appear soon. Explore another category or view all work.")
-    : `<div class="grid">${phs.map((e) => `<div class="pcard" data-media="${esc(e.id)}">${gfig(e)}<span class="card__meta"><small>${esc(CAT[e.category] || "")}</small><h3>${esc(e.title)}</h3></span></div>`).join("")}</div>${empty("The portfolio is being curated", "Selected campaigns, UGC and cinematic reels will be published here soon. The images above are preview imagery until her own work is added.")}`;
+  const mcard = (e) => `<a class="mcard" href="${esc(e.permalink)}" target="_blank" rel="noopener" data-cursor="${e.reel ? "Reel" : "View"}"><span class="card__media gimg" data-gl data-gl-focus="0.3" data-gl-src="${esc(e.img)}">${imgOf(e)}${e.reel ? '<span class="card__play" aria-hidden="true">▶</span>' : ""}</span><span class="card__meta"><small>${esc(CAT[e.category] || "")}${e.place ? ` · ${esc(e.place)}` : e.brands && e.brands.length ? ` · @${esc(e.brands[0])}` : ""}</small><h3>${esc(e.title)}</h3><span class="mcard__go">${e.reel ? "Watch reel on Instagram" : "View on Instagram"} ↗</span></span></a>`;
+  const all = list.map(card).join("") + igs.map(mcard).join("");
+  host.innerHTML = all ? `<div class="grid">${all}</div>`
+    : (DATA.portfolio || []).length || MEDIA.some((m) => !m.placeholder) ? empty("Nothing here yet", "New work in this category will appear soon. Explore another category or view all work.")
+    : `<div class="grid">${phs.map((e) => `<div class="pcard" data-media="${esc(e.id)}">${gfig(e)}<span class="card__meta"><small>${esc(CAT[e.category] || "")}</small><h3>${esc(e.title)}</h3></span></div>`).join("")}</div>${empty("The portfolio is being curated", "Selected campaigns, UGC and cinematic reels will be published here soon.")}`;
   $$(".card", host).forEach((c) => c.addEventListener("click", () => openItem(c.dataset.id)));
   if (planes) planes.scan(host);
 }
@@ -316,11 +327,12 @@ function initPage(first) {
 }
 
 function startHero(main) {
-  if (hero) { hero.destroy(); hero = null; }
-  const c = $(".hero__gl", main); if (!c || !GL || REDUCED) return;
+  let c = $(".hero__gl", main);
+  if (hero) { hero.destroy(); hero = null; if (c) { const nc = c.cloneNode(false); nc.classList.remove("on"); c.replaceWith(nc); c = nc; } } // a destroyed WebGL context can't be reused
+  if (!c || !GL || REDUCED) return;
   const s = DATA.settings || {};
   const mob = mobileNow();
-  const urls = [...(s.heroImage ? [s.heroImage.url] : []), ...MEDIA.filter((m) => m.img).map((m) => (mob ? m.img : m.imgL || m.img))].slice(0, mob ? 6 : 9);
+  const urls = [...(s.heroImage ? [s.heroImage.url] : []), ...(FEATURED.length ? FEATURED : MEDIA.filter((m) => m.img)).map((m) => (mob ? m.img : m.imgL || m.img))].slice(0, mob ? 6 : 9);
   hero = GL.createHero(c, urls, { mobile: mob, onReady: () => { c.classList.add("on"); root.classList.add("gl-hero"); } });
   if (hero && motion) motion.bindHero(main, hero);
   const idx = $("[data-hero-idx]", main); if (idx) idx.textContent = "01";
