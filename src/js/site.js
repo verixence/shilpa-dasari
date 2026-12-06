@@ -32,7 +32,7 @@ function buildMedia() {
   }
   const ph = [];
   for (const it of MANI.items || []) {
-    const e = { id: it.id, title: it.title || it.caption || "", caption: it.caption || "", alt: it.alt || "", category: it.category || "", permalink: it.permalink || "", placeholder: !!it.placeholder, reel: !!it.reel, primary: !!it.primary, heroRank: it.heroRank || 0, place: it.place || "", brands: it.brands || [],
+    const e = { id: it.id, title: it.title || it.caption || "", caption: it.caption || "", alt: it.alt || "", category: it.category || "", permalink: it.permalink || "", placeholder: !!it.placeholder, reel: !!it.reel, primary: !!it.primary, heroRank: it.heroRank || 0, fy: it.fy || 0.3, place: it.place || "", brands: it.brands || [],
       w: it.image ? it.image.w : 0, h: it.image ? it.image.h : 0,
       img: it.image ? it.image.webp[0] : it.video ? it.video.poster : "", imgL: it.image ? it.image.webp[1] : "", avif: it.image ? it.image.avif : null, video: it.video ? { mp4: it.video.mp4, webm: it.video.webm, poster: it.video.poster } : null };
     (it.placeholder ? ph : igAll).push(e);
@@ -41,8 +41,7 @@ function buildMedia() {
   ALLIG = igAll;
   FEATURED = igAll.filter((x) => x.heroRank).sort((a, b) => a.heroRank - b.heroRank);
   MEDIA = [...real, ...(prim.length ? prim : igAll), ...(real.length + igAll.length ? [] : ph)];
-  REELS = [...real.filter((x) => x.video || x.reelUrl), ...prim.filter((x) => x.reel || x.video)];
-  if (!REELS.length) REELS = ph.filter((x) => x.video);
+  REELS = real.filter((x) => x.video || x.reelUrl); // admin-managed reels only; the self-hosted reels are rendered at build time
 }
 
 // ---------------------------------------------------------------- helpers
@@ -50,7 +49,7 @@ function waLink(num, text) { const n = String(num || "").replace(/\D/g, ""); ret
 const mediaTag = (m, eager) => isVideo(m) ? `<video src="${esc(m.url)}#t=0.1" muted playsinline loop preload="metadata"></video>` : `<img src="${esc(m.url)}" alt="${esc(m.name || "")}" loading="${eager ? "eager" : "lazy"}" decoding="async">`;
 const empty = (t, p) => `<div class="empty"><span class="orn">✦</span><h3 aria-level="2">${t}</h3><p>${p}</p></div>`;
 const dim = (e) => (e.w && e.h ? ` width="${e.w}" height="${e.h}"` : "");
-const imgOf = (e, sizes = "(max-width:760px) 90vw, 40vw") => e.avif ? `<picture><source type="image/avif" srcset="${e.avif[0]} 720w, ${e.avif[1]} 1440w" sizes="${sizes}"><img src="${e.img}" srcset="${e.img} 720w, ${e.imgL} 1440w" sizes="${sizes}" alt="${esc(e.alt || e.title)}"${dim(e)} loading="lazy" decoding="async"></picture>` : `<img src="${esc(e.img)}" alt="${esc(e.alt || e.title)}" loading="lazy" decoding="async">`;
+const imgOf = (e, sizes = "(max-width:760px) 90vw, 40vw") => e.avif ? `<picture><source type="image/avif" srcset="${e.avif[0]} ${Math.min(720, e.w)}w, ${e.avif[1]} ${Math.min(1440, e.w)}w" sizes="${sizes}"><img src="${e.img}" srcset="${e.img} ${Math.min(720, e.w)}w, ${e.imgL} ${Math.min(1440, e.w)}w" sizes="${sizes}" alt="${esc(e.alt || e.title)}"${dim(e)} loading="lazy" decoding="async"></picture>` : `<img src="${esc(e.img)}" alt="${esc(e.alt || e.title)}" loading="lazy" decoding="async">`;
 const gfig = (e, sizes) => `<figure class="gimg" data-gl data-gl-src="${esc(e.img)}">${e.img ? imgOf(e, sizes) : '<span class="card__ph">✦</span>'}${e.placeholder ? '<span class="pv">Preview imagery</span>' : ""}</figure>`;
 
 // ---------------------------------------------------------------- global chrome
@@ -145,7 +144,7 @@ function renderPortfolio(main) {
   const list = (DATA.portfolio || []).filter((p) => filter === "all" || p.category === filter);
   const igs = MEDIA.filter((m) => !m.pid && m.permalink && m.img && !m.placeholder && (filter === "all" || m.category === filter));
   const phs = MEDIA.filter((m) => m.placeholder && m.img && (filter === "all" || m.category === filter));
-  const mcard = (e) => `<a class="mcard" href="${esc(e.permalink)}" target="_blank" rel="noopener" data-cursor="${e.reel ? "Reel" : "View"}"><span class="card__media gimg" data-gl data-gl-focus="0.3" data-gl-src="${esc(e.img)}">${imgOf(e)}${e.reel ? '<span class="card__play" aria-hidden="true">▶</span>' : ""}</span><span class="card__meta"><small>${esc(CAT[e.category] || "")}${e.place ? ` · ${esc(e.place)}` : e.brands && e.brands.length ? ` · @${esc(e.brands[0])}` : ""}</small><h3>${esc(e.title)}</h3><span class="mcard__go">${e.reel ? "Watch reel on Instagram" : "View on Instagram"} ↗</span></span></a>`;
+  const mcard = (e) => `<a class="mcard" href="${esc(e.permalink)}" target="_blank" rel="noopener" data-cursor="${e.reel ? "Reel" : "View"}"><span class="card__media gimg" data-gl data-gl-focus="${e.fy}" style="--fy:${e.fy}" data-gl-src="${esc(e.img)}">${imgOf(e)}${e.reel ? '<span class="card__play" aria-hidden="true">▶</span>' : ""}</span><span class="card__meta"><small>${esc(CAT[e.category] || "")}${e.place ? ` · ${esc(e.place)}` : e.brands && e.brands.length ? ` · @${esc(e.brands[0])}` : ""}</small><h3>${esc(e.title)}</h3><span class="mcard__go">${e.reel ? "Watch reel on Instagram" : "View on Instagram"} ↗</span></span></a>`;
   const all = list.map(card).join("") + igs.map(mcard).join("");
   host.innerHTML = all ? `<div class="grid">${all}</div>`
     : (DATA.portfolio || []).length || MEDIA.some((m) => !m.placeholder) ? empty("Nothing here yet", "New work in this category will appear soon. Explore another category or view all work.")
@@ -175,12 +174,12 @@ function renderCylinder(main) {
   const host = $("[data-cyl]", main); if (!host) return;
   const ring = $(".cyl__ring", host);
   let items = MEDIA.filter((m) => m.img); while (items.length && items.length < 12) items = items.concat(items);
-  items = items.slice(0, 14);
+  items = items.slice(0, MOBILE ? 16 : 24);
   const n = items.length; if (!n) return;
   const cw = Math.max(150, Math.min(330, innerWidth * (MOBILE ? 0.42 : 0.21)));
   const R = Math.round((cw * 1.12) / (2 * Math.tan(Math.PI / n)));
   host.style.setProperty("--cw", cw + "px");
-  ring.innerHTML = items.map((e, i) => `<button type="button" class="cyl__it" data-media="${esc(e.id)}" style="transform:rotateY(${(360 / n) * i}deg) translateZ(${R}px)" tabindex="-1" aria-label="${esc(e.title || "Post")}"><img src="${esc(e.img)}" alt="" loading="lazy" decoding="async"><span class="cyl__cap">${esc(e.placeholder ? "Preview · " + (e.title || "") : e.title || "")}</span></button>`).join("");
+  ring.innerHTML = items.map((e, i) => `<button type="button" class="cyl__it" data-media="${esc(e.id)}" style="transform:rotateY(${(360 / n) * i}deg) translateZ(${R}px)" tabindex="-1" aria-label="${esc(e.title || "Post")}"><img src="${esc(e.img)}" alt=""${dim(e)} loading="lazy" decoding="async"><span class="cyl__cap">${esc(e.placeholder ? "Preview · " + (e.title || "") : e.title || "")}</span></button>`).join("");
   let rot = 0, target = 0, vel = 0, drag = null, raf = 0, vis = false, scrollRot = 0, dead = false;
   const apply = () => { ring.style.transform = `translateZ(${-R}px) rotateX(-6deg) rotateY(${rot + scrollRot}deg)`; };
   const tick = () => { raf = 0; if (dead) return; if (!drag && !REDUCED) target -= 0.06; rot += (target - rot) * 0.08; apply(); if (vis && !document.hidden) raf = requestAnimationFrame(tick); };
@@ -195,14 +194,53 @@ function renderCylinder(main) {
   pageCleanup.push(() => { dead = true; io.disconnect(); cancelAnimationFrame(raf); });
 }
 
+// Self-hosted reels: the cards are static HTML (poster + dimensions, no layout shift). Video files are only requested
+// when a card is near the viewport, play muted only while >=55% visible, and stay on the poster in lite / reduced-motion / save-data modes.
+const SAFARI = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+const SVG_PLAY = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>';
+const SVG_PAUSE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg>';
+const SVG_MUTE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9z"/><path d="M16 9l5 6m0-6l-5 6" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>';
+const SVG_SND = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9z"/><path d="M15.5 8.5a5 5 0 010 7M18 6a8.5 8.5 0 010 12" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
+const lite = LOW || REDUCED;
+function initReel(card, all) {
+  const v = $("video", card), pp = $("[data-pp]", card), snd = $("[data-snd]", card);
+  if (!v) return () => {};
+  let loaded = false, vis = false, userPaused = lite; // lite: never autoplay; the visitor can still press play
+  const setPP = () => { const playing = !v.paused; pp.innerHTML = playing ? SVG_PAUSE : SVG_PLAY; pp.setAttribute("aria-label", `${playing ? "Pause" : "Play"} reel`); pp.setAttribute("aria-pressed", String(playing)); };
+  const load = () => {
+    if (loaded) return; loaded = true;
+    const mk = (src, type) => { const so = document.createElement("source"); so.src = src; so.type = type; v.appendChild(so); };
+    if (v.dataset.webm && !SAFARI) mk(v.dataset.webm, "video/webm");
+    mk(v.dataset.mp4, "video/mp4"); v.preload = "metadata"; v.load();
+  };
+  const play = () => { load(); const p = v.play(); if (p && p.catch) p.catch(() => {}); };
+  const mute = () => { v.muted = true; if (snd) { snd.innerHTML = SVG_MUTE; snd.setAttribute("aria-pressed", "false"); snd.setAttribute("aria-label", "Unmute reel"); } };
+  v.addEventListener("playing", () => { card.classList.add("is-on"); setPP(); }); v.addEventListener("pause", setPP);
+  pp.addEventListener("click", () => { if (v.paused) { userPaused = false; play(); } else { userPaused = true; v.pause(); } });
+  if (snd) snd.addEventListener("click", () => {
+    const on = v.muted; all.forEach((o) => o.mute && o.mute());
+    if (on) { load(); v.muted = false; snd.innerHTML = SVG_SND; snd.setAttribute("aria-pressed", "true"); snd.setAttribute("aria-label", "Mute reel"); if (v.paused) { userPaused = false; play(); } }
+  });
+  const near = new IntersectionObserver(([e]) => { if (e.isIntersecting && !lite) { load(); near.disconnect(); } }, { rootMargin: "500px 0px 500px 0px" });
+  near.observe(card);
+  const see = new IntersectionObserver(([e]) => {
+    vis = e.isIntersecting;
+    if (vis && !userPaused && !document.hidden) play(); else if (!vis) { if (!v.paused) v.pause(); mute(); }
+  }, { threshold: 0.55 });
+  see.observe(card);
+  const vc = () => { if (document.hidden) v.pause(); else if (vis && !userPaused) play(); };
+  document.addEventListener("visibilitychange", vc);
+  setPP();
+  const api = { mute: () => { if (snd && !v.muted) mute(); }, stop: () => { near.disconnect(); see.disconnect(); document.removeEventListener("visibilitychange", vc); v.pause(); } };
+  return api;
+}
 function renderReelRow(main) {
   $$("[data-reelrow]", main).forEach((row) => {
-    row.innerHTML = REELS.map((e, i) => `<button type="button" class="rcard" data-reel="${i}" data-cursor="Play">${e.video ? `<video muted playsinline loop preload="none" poster="${esc(e.video.poster || e.img)}">${e.video.webm ? `<source src="${esc(e.video.webm)}" type="video/webm">` : ""}<source src="${esc(e.video.mp4)}" type="${esc(e.video.type || "video/mp4")}"></video>` : `<img src="${esc(e.img)}" alt="" loading="lazy">`}<span class="rcard__p" aria-hidden="true">▶</span><span class="rcard__c"><small>${e.placeholder ? "Preview loop" : esc(e.brand || CAT[e.category] || "Reel")}</small>${esc(e.title)}</span></button>`).join("") || empty("Reels coming soon", "Her reels will play here.");
-    $$(".rcard", row).forEach((c) => {
-      const v = $("video", c);
-      if (v && FINE) { c.addEventListener("mouseenter", () => v.play().catch(() => {})); c.addEventListener("mouseleave", () => v.pause()); }
-      c.addEventListener("click", () => openPlayer(+c.dataset.reel));
-    });
+    const apis = []; $$(".reel", row).forEach((c) => apis.push(initReel(c, apis)));
+    pageCleanup.push(() => apis.forEach((a) => a.stop && a.stop()));
+    // admin-managed reels (uploaded video or Instagram link) are appended after the self-hosted ones
+    if (REELS.length) row.insertAdjacentHTML("beforeend", REELS.map((e, i) => `<button type="button" class="rcard" data-reel="${i}" data-cursor="Play">${e.video ? `<video muted playsinline loop preload="none" poster="${esc(e.video.poster || e.img)}"><source src="${esc(e.video.mp4)}" type="${esc(e.video.type || "video/mp4")}"></video>` : `<img src="${esc(e.img)}" alt="" loading="lazy">`}<span class="rcard__p" aria-hidden="true">▶</span><span class="rcard__c"><small>${esc(e.brand || CAT[e.category] || "Reel")}</small>${esc(e.title)}</span></button>`).join(""));
+    $$(".rcard", row).forEach((c) => c.addEventListener("click", () => openPlayer(+c.dataset.reel)));
   });
   $$("[data-play-reels]", main).forEach((b) => b.addEventListener("click", () => openPlayer(0)));
 }

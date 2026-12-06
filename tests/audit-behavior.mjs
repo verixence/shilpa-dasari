@@ -55,7 +55,7 @@ async function scenario(label, bt, opts, launch, init) {
   await p.goto(BASE + "/", { waitUntil: "load" }); await p.waitForTimeout(2500);
   await p.evaluate(() => document.querySelector("[data-cyl]").scrollIntoView()); await p.waitForTimeout(1500);
   const cyl = await p.evaluate(() => ({ items: document.querySelectorAll(".cyl__it").length, tr: getComputedStyle(document.querySelector(".cyl__ring")).transform.slice(0, 40) }));
-  await p.evaluate(() => document.querySelector("[data-play-reels]").click()); await p.waitForTimeout(1500);
+  await p.evaluate(() => document.querySelector("[data-play-reels]")?.click()); await p.waitForTimeout(1500);
   const pl = await p.evaluate(() => ({ open: document.querySelector(".player")?.classList.contains("open"), media: !!document.querySelector(".player__slide video, .player__slide img"), playing: (() => { const v = document.querySelector(".player__slide video"); return v ? !v.paused : null; })() }));
   await p.keyboard.press("Escape");
   out(label, JSON.stringify({ home, nav, cyl, pl }), "errors:", [...new Set(errs)]);

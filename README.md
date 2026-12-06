@@ -40,3 +40,8 @@ The WebGL hero corridor, the image-plane gallery, the 3D curved archive and the 
    - `--replace-placeholders`: drop the AI preview imagery once real media exists
    It self-hosts AVIF/WebP (800/1600w) and MP4/WebM (720×1280) loops + posters. Then `npm run build`, commit, push.
 Brand collaborations are never auto-published; tagged/paid partnerships found in the manifest are only listed for confirmation.
+
+## Media pipeline (Instagram set)
+- `node scripts/build-shilpa-media.mjs ../instagram` — curated stills → AVIF/WebP (720/1440), highlight chips (240px), `media/manifest.json`. Existing outputs are skipped unless `FORCE=1`.
+- `scripts/encode-reels.sh ../instagram` — 720p H.264 MP4 + VP9 WebM (≈700 kbps) into `media/reels/`. Only reels verified frame-by-frame against their post ship as video; reels whose downloaded file was a different creator's clip stay cover + "Watch on Instagram" until the right file is supplied (drop `reel-<code>.mp4` in the source folder, re-encode, re-run the media script).
+- Originals stay outside the repo.
