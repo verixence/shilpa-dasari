@@ -14,7 +14,7 @@ async function run(name, browserType, ctxOpts, extra = {}) {
     await pg.goto(BASE + p, { waitUntil: "load" });
     await pg.waitForTimeout(p === "/" ? 3500 : 1200);
     for (let y = 0; y < 6; y++) { await pg.evaluate(() => scrollBy(0, innerHeight * 0.9)); await pg.waitForTimeout(250); }
-    const r = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: innerWidth, h1: document.querySelector("h1")?.innerText.replace(/\s+/g, " ").trim(), pre: document.documentElement.classList.contains("pre-on"), gl: document.querySelectorAll(".gl-ready").length, wide: [...document.querySelectorAll("body *")].filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 && getComputedStyle(e).position !== "fixed" && !e.closest(".hs__track,.kin,.cyl,.reelrow,.menu,.player,.hoverimg,.cur"); }).slice(0, 3).map((e) => e.className || e.tagName) }));
+    const r = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: innerWidth, h1: document.querySelector("h1")?.innerText.replace(/\s+/g, " ").trim(), pre: document.documentElement.classList.contains("pre-on"), gl: document.querySelectorAll(".gl-ready").length, wide: [...document.querySelectorAll("body *")].filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 && getComputedStyle(e).position !== "fixed" && !e.closest(".hs__track,.kin,.cyl,.reelrow,.menu,.player,.hoverimg"); }).slice(0, 3).map((e) => e.className || e.tagName) }));
     out.push(`${name} ${p} overflow=${r.sw > r.w} sw=${r.sw}/${r.w} pre=${r.pre} gl=${r.gl} h1="${r.h1}" wide=${JSON.stringify(r.wide)}`);
   }
   // SPA navigation check

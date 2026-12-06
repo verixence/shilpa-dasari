@@ -14,7 +14,7 @@ const root = document.documentElement;
 if (!REDUCED) root.classList.add("js-motion");
 
 let DATA = null, MANI = null, MEDIA = [], REELS = [], ALLIG = [], FEATURED = [];
-let GL = null, planes = null, wipe = null, motion = null, hero = null, pageCleanup = [];
+let GL = null, wipe = null, motion = null, hero = null, pageCleanup = [];
 
 // ---------------------------------------------------------------- data
 const dataReady = Promise.all([
@@ -50,7 +50,7 @@ const mediaTag = (m, eager) => isVideo(m) ? `<video src="${esc(m.url)}#t=0.1" mu
 const empty = (t, p) => `<div class="empty"><span class="orn">✦</span><h3 aria-level="2">${t}</h3><p>${p}</p></div>`;
 const dim = (e) => (e.w && e.h ? ` width="${e.w}" height="${e.h}"` : "");
 const imgOf = (e, sizes = "(max-width:760px) 90vw, 40vw") => e.avif ? `<picture><source type="image/avif" srcset="${e.avif[0]} ${Math.min(720, e.w)}w, ${e.avif[1]} ${Math.min(1440, e.w)}w" sizes="${sizes}"><img src="${e.img}" srcset="${e.img} ${Math.min(720, e.w)}w, ${e.imgL} ${Math.min(1440, e.w)}w" sizes="${sizes}" alt="${esc(e.alt || e.title)}"${dim(e)} loading="lazy" decoding="async"></picture>` : `<img src="${esc(e.img)}" alt="${esc(e.alt || e.title)}" loading="lazy" decoding="async">`;
-const gfig = (e, sizes) => `<figure class="gimg" data-gl data-gl-src="${esc(e.img)}">${e.img ? imgOf(e, sizes) : '<span class="card__ph">✦</span>'}${e.placeholder ? '<span class="pv">Preview imagery</span>' : ""}</figure>`;
+const gfig = (e, sizes) => `<figure class="gimg">${e.img ? imgOf(e, sizes) : '<span class="card__ph">✦</span>'}${e.placeholder ? '<span class="pv">Preview imagery</span>' : ""}</figure>`;
 
 // ---------------------------------------------------------------- global chrome
 const menuBtn = $("#menuBtn");
@@ -105,7 +105,7 @@ function renderPage(main) {
   }
   const por = $('[data-slot="portrait"]', main);
   const portrait = s.portrait || s.heroImage;
-  if (por && portrait) por.innerHTML = `<figure class="gimg" data-gl data-gl-src="${esc(portrait.url)}"><img src="${esc(portrait.url)}" alt="Portrait of Shilpa Dasari" loading="lazy"></figure>`;
+  if (por && portrait) por.innerHTML = `<figure class="gimg"><img src="${esc(portrait.url)}" alt="Portrait of Shilpa Dasari" loading="lazy"></figure>`;
   const bio = $("[data-bio]", main);
   const bioText = s.aboutBio || (MANI.profile && MANI.profile.bio) || "";
   if (bio && bioText) bio.innerHTML = bioText.split(/\n{2,}/).map((p, i) => `<p class="${i ? "" : "lead"}">${esc(p)}</p>`).join("");
@@ -121,13 +121,13 @@ function renderPage(main) {
       : empty("Shared in the full media kit", "Follower count, average reach, engagement and audience demographics are included in the media kit and published here once verified.");
   }
   const ph = $("[data-photos]", main);
-  if (ph) ph.innerHTML = (s.photos || []).length ? `<div class="photos">${s.photos.map((m) => `<figure class="gimg" data-gl data-gl-src="${esc(m.url)}">${mediaTag(m)}</figure>`).join("")}</div>` : `<div class="photos">${[...FEATURED.slice(1, 5)].map((e) => gfig(e, "25vw")).join("")}</div><p class="muted" style="margin-top:16px;font-size:14px">Photographs from her <a href="https://www.instagram.com/shilpa_dasari/" target="_blank" rel="noopener">Instagram</a>. Professional media-kit photography is shared in the full kit.</p>`;
+  if (ph) ph.innerHTML = (s.photos || []).length ? `<div class="photos">${s.photos.map((m) => `<figure class="gimg">${mediaTag(m)}</figure>`).join("")}</div>` : `<div class="photos">${[...FEATURED.slice(1, 5)].map((e) => gfig(e, "25vw")).join("")}</div><p class="muted" style="margin-top:16px;font-size:14px">Photographs from her <a href="https://www.instagram.com/shilpa_dasari/" target="_blank" rel="noopener">Instagram</a>. Professional media-kit photography is shared in the full kit.</p>`;
   renderWork(main); renderPortfolio(main); renderCollabs(main); renderCylinder(main); renderReelRow(main);
 }
 
 function renderWork(main) {
   const host = $("[data-work]", main); if (!host) return;
-  host.innerHTML = [...MEDIA.filter((m) => m.pid && m.img), ...(FEATURED.length ? FEATURED : MEDIA)].filter((m) => m.img).slice(0, 6).map((e) => `<button type="button" class="witem" data-media="${esc(e.id)}" data-cursor="View"><span class="witem__m"><span>${esc(CAT[e.category] || "Portfolio")}</span><span>${e.placeholder ? "Preview" : esc(e.brand || e.place || "")}</span></span>${gfig(e)}<span class="witem__t">${esc(e.title)}</span></button>`).join("");
+  host.innerHTML = [...MEDIA.filter((m) => m.pid && m.img), ...(FEATURED.length ? FEATURED : MEDIA)].filter((m) => m.img).slice(0, 6).map((e) => `<button type="button" class="witem" data-media="${esc(e.id)}"><span class="witem__m"><span>${esc(CAT[e.category] || "Portfolio")}</span><span>${e.placeholder ? "Preview" : esc(e.brand || e.place || "")}</span></span>${gfig(e)}<span class="witem__t">${esc(e.title)}</span></button>`).join("");
   $$(".witem", host).forEach((b) => b.addEventListener("click", () => openMedia(b.dataset.media)));
 }
 
@@ -136,7 +136,7 @@ function card(p) {
   const m = (p.media || [])[0];
   const vid = (p.media || []).some(isVideo) || p.reelUrl || p.videoUrl;
   const src = m && !isVideo(m) ? m.url : "";
-  return `<button type="button" class="card" data-id="${esc(p.id)}" data-cursor="View" aria-label="${esc(p.title || p.brand || "Portfolio item")}"><span class="card__media gimg"${src ? ` data-gl data-gl-src="${esc(src)}"` : ""}>${m ? mediaTag(m) : '<span class="card__ph">✦</span>'}${vid ? '<span class="card__play" aria-hidden="true">▶</span>' : ""}</span><span class="card__meta"><small>${esc(CAT[p.category] || "")}${p.brand ? ` · ${esc(p.brand)}` : ""}</small><h3>${esc(p.title || p.brand || "")}</h3></span></button>`;
+  return `<button type="button" class="card" data-id="${esc(p.id)}" aria-label="${esc(p.title || p.brand || "Portfolio item")}"><span class="card__media gimg">${m ? mediaTag(m) : '<span class="card__ph">✦</span>'}${vid ? '<span class="card__play" aria-hidden="true">▶</span>' : ""}</span><span class="card__meta"><small>${esc(CAT[p.category] || "")}${p.brand ? ` · ${esc(p.brand)}` : ""}</small><h3>${esc(p.title || p.brand || "")}</h3></span></button>`;
 }
 function renderPortfolio(main) {
   const host = $("[data-portfolio]", main); if (!host) return;
@@ -144,13 +144,13 @@ function renderPortfolio(main) {
   const list = (DATA.portfolio || []).filter((p) => filter === "all" || p.category === filter);
   const igs = MEDIA.filter((m) => !m.pid && m.permalink && m.img && !m.placeholder && (filter === "all" || m.category === filter));
   const phs = MEDIA.filter((m) => m.placeholder && m.img && (filter === "all" || m.category === filter));
-  const mcard = (e) => `<a class="mcard" href="${esc(e.permalink)}" target="_blank" rel="noopener" data-cursor="${e.reel ? "Reel" : "View"}"><span class="card__media gimg" data-gl data-gl-focus="${e.fy}" style="--fy:${e.fy}" data-gl-src="${esc(e.img)}">${imgOf(e)}${e.reel ? '<span class="card__play" aria-hidden="true">▶</span>' : ""}</span><span class="card__meta"><small>${esc(CAT[e.category] || "")}${e.place ? ` · ${esc(e.place)}` : e.brands && e.brands.length ? ` · @${esc(e.brands[0])}` : ""}</small><h3>${esc(e.title)}</h3><span class="mcard__go">${e.reel ? "Watch reel on Instagram" : "View on Instagram"} ↗</span></span></a>`;
+  const mcard = (e) => `<a class="mcard" href="${esc(e.permalink)}" target="_blank" rel="noopener"><span class="card__media gimg" style="--fy:${e.fy}">${imgOf(e)}${e.reel ? '<span class="card__play" aria-hidden="true">▶</span>' : ""}</span><span class="card__meta"><small>${esc(CAT[e.category] || "")}${e.place ? ` · ${esc(e.place)}` : e.brands && e.brands.length ? ` · @${esc(e.brands[0])}` : ""}</small><h3>${esc(e.title)}</h3><span class="mcard__go">${e.reel ? "Watch reel on Instagram" : "View on Instagram"} ↗</span></span></a>`;
   const all = list.map(card).join("") + igs.map(mcard).join("");
   host.innerHTML = all ? `<div class="grid">${all}</div>`
     : (DATA.portfolio || []).length || MEDIA.some((m) => !m.placeholder) ? empty("Nothing here yet", "New work in this category will appear soon. Explore another category or view all work.")
     : `<div class="grid">${phs.map((e) => `<div class="pcard" data-media="${esc(e.id)}">${gfig(e)}<span class="card__meta"><small>${esc(CAT[e.category] || "")}</small><h3>${esc(e.title)}</h3></span></div>`).join("")}</div>${empty("The portfolio is being curated", "Selected campaigns, UGC and cinematic reels will be published here soon.")}`;
   $$(".card", host).forEach((c) => c.addEventListener("click", () => openItem(c.dataset.id)));
-  if (planes) planes.scan(host);
+ 
 }
 
 function renderCollabs(main) {
@@ -239,7 +239,7 @@ function renderReelRow(main) {
     const apis = []; $$(".reel", row).forEach((c) => apis.push(initReel(c, apis)));
     pageCleanup.push(() => apis.forEach((a) => a.stop && a.stop()));
     // admin-managed reels (uploaded video or Instagram link) are appended after the self-hosted ones
-    if (REELS.length) row.insertAdjacentHTML("beforeend", REELS.map((e, i) => `<button type="button" class="rcard" data-reel="${i}" data-cursor="Play">${e.video ? `<video muted playsinline loop preload="none" poster="${esc(e.video.poster || e.img)}"><source src="${esc(e.video.mp4)}" type="${esc(e.video.type || "video/mp4")}"></video>` : `<img src="${esc(e.img)}" alt="" loading="lazy">`}<span class="rcard__p" aria-hidden="true">▶</span><span class="rcard__c"><small>${esc(e.brand || CAT[e.category] || "Reel")}</small>${esc(e.title)}</span></button>`).join(""));
+    if (REELS.length) row.insertAdjacentHTML("beforeend", REELS.map((e, i) => `<button type="button" class="rcard" data-reel="${i}">${e.video ? `<video muted playsinline loop preload="none" poster="${esc(e.video.poster || e.img)}"><source src="${esc(e.video.mp4)}" type="${esc(e.video.type || "video/mp4")}"></video>` : `<img src="${esc(e.img)}" alt="" loading="lazy">`}<span class="rcard__p" aria-hidden="true">▶</span><span class="rcard__c"><small>${esc(e.brand || CAT[e.category] || "Reel")}</small>${esc(e.title)}</span></button>`).join(""));
     $$(".rcard", row).forEach((c) => c.addEventListener("click", () => openPlayer(+c.dataset.reel)));
   });
   $$("[data-play-reels]", main).forEach((b) => b.addEventListener("click", () => openPlayer(0)));
@@ -358,7 +358,7 @@ function initPage(first) {
   $$("[data-words]", main).forEach(splitWords);
   observeFades(main);
   bindForms(main); bindModal(main);
-  dataReady.then(() => { applySettings(); renderPage(main); observeFades(main); if (planes) planes.scan(main); if (motion) motion.page(main, { first }); startHero(main); });
+  dataReady.then(() => { applySettings(); renderPage(main); observeFades(main); if (motion) motion.page(main, { first }); startHero(main); });
   $$(".menu__list a").forEach((a) => a.removeAttribute("aria-current"));
   $$(".menu__list a").forEach((a) => { if (a.getAttribute("href") === location.pathname) a.setAttribute("aria-current", "page"); });
   if (location.hash && !location.hash.startsWith("#cat")) { const t = document.getElementById(location.hash.slice(1)); if (t) setTimeout(() => (window.__lenis ? window.__lenis.scrollTo(t, { offset: -80, immediate: true }) : t.scrollIntoView()), 50); }
@@ -390,7 +390,7 @@ async function navigate(url, { push = true } = {}) {
     const [html] = await Promise.all([fetchPage(u.pathname), wipeCover()]);
     const doc = new DOMParser().parseFromString(html, "text/html");
     const next = doc.getElementById("main"); if (!next) throw new Error("no main");
-    if (planes) planes.clear(); if (motion) motion.leave(); if (hero) { hero.destroy(); hero = null; }
+    if (motion) motion.leave(); if (hero) { hero.destroy(); hero = null; }
     root.classList.remove("gl-hero");
     $("#main").replaceWith(document.adoptNode(next));
     document.title = doc.title;
@@ -441,7 +441,6 @@ if (!REDUCED) {
     if (g) {
       GL = g;
       wipe = g.createWipe($("#wipe")); if (wipe) { wipe.onLost = () => { wipe = null; }; }
-      if (FINE && innerWidth >= 900) { planes = g.createPlanes($("#glx"), () => { planes = null; }); if (planes) planes.scan($("#main")); }
     }
     if (m) { motion = m.createMotion({ fine: FINE && innerWidth >= 900 && !LOW, mobile: MOBILE || LOW }); dataReady.then(() => { motion.page($("#main"), { first: true }); startHero($("#main")); }); }
     else dataReady.then(() => startHero($("#main")));

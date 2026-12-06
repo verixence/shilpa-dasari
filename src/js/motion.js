@@ -1,4 +1,4 @@
-// Motion layer: Lenis smooth scroll, GSAP ScrollTrigger choreography, kinetic type, cursor, magnetics.
+// Motion layer: Lenis smooth scroll, GSAP ScrollTrigger choreography, kinetic type, magnetics.
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
@@ -23,22 +23,8 @@ export function createMotion({ fine, mobile }) {
   }
   window.__velocity = () => velocity;
 
-  // ---- custom cursor (pointer:fine only)
+  // magnetics + category hover-image (pointer:fine only; no custom cursor)
   if (fine) {
-    const cur = document.createElement("div"); cur.className = "cur"; cur.setAttribute("aria-hidden", "true");
-    cur.innerHTML = '<span class="cur__ring"></span><span class="cur__dot"></span><span class="cur__lbl"></span>';
-    document.body.appendChild(cur);
-    const ring = $(".cur__ring", cur), dot = $(".cur__dot", cur), lbl = $(".cur__lbl", cur);
-    const rx = gsap.quickTo(ring, "x", { duration: 0.45, ease: "power3" }), ry = gsap.quickTo(ring, "y", { duration: 0.45, ease: "power3" });
-    const lx = gsap.quickTo(lbl, "x", { duration: 0.45, ease: "power3" }), ly = gsap.quickTo(lbl, "y", { duration: 0.45, ease: "power3" });
-    addEventListener("pointermove", (e) => { cur.classList.add("on"); gsap.set(dot, { x: e.clientX, y: e.clientY }); rx(e.clientX); ry(e.clientY); lx(e.clientX); ly(e.clientY); }, { passive: true });
-    document.addEventListener("pointerleave", () => cur.classList.remove("on"));
-    document.addEventListener("pointerover", (e) => {
-      const t = e.target.closest ? e.target.closest("[data-cursor],a,button,input,select,textarea,label") : null;
-      const label = t && t.closest("[data-cursor]") ? t.closest("[data-cursor]").dataset.cursor : "";
-      cur.classList.toggle("label", !!label); cur.classList.toggle("hover", !!t && !label); lbl.textContent = label;
-    }, { passive: true });
-    // magnetic
     document.addEventListener("pointermove", (e) => {
       const m = e.target.closest && e.target.closest("[data-magnetic]"); if (!m) return;
       const r = m.getBoundingClientRect(); gsap.to(m, { x: (e.clientX - r.left - r.width / 2) * 0.28, y: (e.clientY - r.top - r.height / 2) * 0.35, duration: 0.6, ease: "power3" });

@@ -1,5 +1,4 @@
-// Raw WebGL engine (no framework): 3D hero camera-path through image planes, DOM-synced image planes with
-// liquid hover distortion + RGB shift, and a full-screen shader wipe for page transitions.
+// Raw WebGL engine (no framework): 3D hero camera-path through image planes, and a full-screen shader wipe for page transitions.
 const NOISE = `
 float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -111,76 +110,6 @@ export function createHero(canvas, urls, { mobile = false, onReady } = {}) {
   function kick() { if (!raf && !dead && visible && !document.hidden) raf = requestAnimationFrame(frame); }
   kick();
   return { setProgress(p) { progress = Math.max(0, Math.min(1, p)); }, setDark(v) { dark = v; }, destroy() { dead = true; cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); removeEventListener("pointermove", onMove); document.removeEventListener("visibilitychange", onVis); const l = gl.getExtension("WEBGL_lose_context"); l && l.loseContext(); } };
-}
-
-// ---------------------------------------------------------------- DOM-synced planes
-const PL_VS = `attribute vec2 uv0;uniform vec4 rect;uniform vec2 vp;uniform mediump float vel;uniform mediump float hover;uniform mediump vec2 mouse;varying vec2 vUv;varying vec2 sp;
-void main(){vUv=uv0;vec2 p=rect.xy+uv0*rect.zw;p.y+=sin(uv0.x*3.1416)*vel*-1.2;
-float d=distance(uv0,mouse);p+= (uv0-mouse)*rect.zw*hover*.035*smoothstep(.6,0.,d);
-sp=p;vec2 c=p/vp*2.-1.;gl_Position=vec4(c.x,-c.y,0.,1.);}`;
-const PL_FS = `precision mediump float;uniform sampler2D tex;uniform vec2 ta;uniform vec2 ra;uniform float hover;uniform vec2 mouse;uniform float t;uniform float vel;uniform float reveal;uniform float fy;uniform vec4 clip;varying vec2 vUv;varying vec2 sp;${NOISE}
-void main(){if(sp.x<clip.x||sp.y<clip.y||sp.x>clip.z||sp.y>clip.w)discard;vec2 s=ra.x/ra.y>ta.x/ta.y?vec2(1.,(ta.x/ta.y)/(ra.x/ra.y)):vec2((ra.x/ra.y)/(ta.x/ta.y),1.);
-float cy=s.y*.5+fy*(1.-s.y);vec2 uv=(vUv-.5)*s*(1.-.07*hover)+vec2(.5,cy);vec2 asp=vec2(ra.x/ra.y,1.);float d=distance(vUv*asp,mouse*asp);
-float inf=hover*smoothstep(.55,0.,d);vec2 n=vec2(vn(vUv*7.+t*.7),vn(vUv*7.+9.-t*.6))-.5;
-float ring=sin(d*38.-t*5.)*inf*.006;uv+=n*inf*.07+normalize(vUv-mouse+1e-4)*ring;
-float sh=inf*.012+min(abs(vel)*.0012,.02);
-vec3 c=vec3(texture2D(tex,uv+vec2(sh,0.)).r,texture2D(tex,uv).g,texture2D(tex,uv-vec2(sh,sh*.3)).b);
-c+=vec3(.8,.66,.4)*inf*.06;
-float m=smoothstep(reveal-.08,reveal,(1.-vUv.y)*.8+fbm(vUv*3.)*.25);
-float a=1.-m;gl_FragColor=vec4(c*a,a);}`;
-
-export function createPlanes(canvas, onLost) {
-  const gl = ctx(canvas);
-  if (!gl) return null;
-  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); dead = true; items.forEach((it) => it.el.classList.remove("gl-ready")); items = []; canvas.style.display = "none"; onLost && onLost(); });
-  const pr = gl.prog(PL_VS, PL_FS), g = grid(gl, 24);
-  const dpr = Math.min(devicePixelRatio || 1, 1.5);
-  let items = [], raf = 0, t0 = performance.now(), lastY = scrollY, vel = 0, mx = -1, my = -1, dead = false;
-  const resize = () => { canvas.width = innerWidth * dpr | 0; canvas.height = innerHeight * dpr | 0; gl.viewport(0, 0, canvas.width, canvas.height); };
-  resize(); addEventListener("resize", resize);
-  addEventListener("pointermove", (e) => { mx = e.clientX; my = e.clientY; }, { passive: true });
-  const io = new IntersectionObserver((es) => es.forEach((e) => { const it = items.find((x) => x.el === e.target); if (it) { it.vis = e.isIntersecting; if (e.isIntersecting) it.seen = true; } }), { rootMargin: "120px 0px" });
-  function scan(root = document) {
-    root.querySelectorAll("[data-gl]").forEach((el) => {
-      if (items.some((x) => x.el === el)) return;
-      const img = el.querySelector("img"); const url = el.dataset.glSrc || (img && (img.currentSrc || img.src));
-      if (!url) return;
-      const it = { el, fy: parseFloat(el.dataset.glFocus) || 0.3, tex: null, ta: [1, 1], hover: 0, reveal: el.dataset.glReveal === "0" ? 1.2 : -0.1, vis: false, seen: false };
-      items.push(it); io.observe(el);
-      loadTex(gl, url).then((t) => { it.tex = t.t; it.ta = [t.w, t.h]; el.classList.add("gl-ready"); kick(); }).catch(() => {});
-    });
-    kick();
-  }
-  function clear() { items.forEach((it) => { io.unobserve(it.el); it.el.classList.remove("gl-ready"); }); items = []; }
-  function frame(now) {
-    raf = 0; if (dead || document.hidden) return;
-    const t = (now - t0) / 1000; const dy = scrollY - lastY; lastY = scrollY; vel += (dy - vel) * 0.15;
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib); const a = pr.a("uv0"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    gl.uniform2f(pr.u.vp, innerWidth, innerHeight); gl.uniform1f(pr.u.t, t); gl.uniform1f(pr.u.vel, Math.max(-60, Math.min(60, vel)));
-    let active = Math.abs(vel) > 0.05;
-    for (const it of items) {
-      if (!it.tex || !it.vis) continue;
-      const r = it.el.getBoundingClientRect();
-      if (r.bottom < -50 || r.top > innerHeight + 50 || r.width < 2) continue;
-      const cs = it.el.closest("[data-gl-hidden]"); if (cs) continue;
-      const ce = it.clipEl || (it.clipEl = it.el.closest("section,footer,[data-gl-clip]") || document.body); const cr = ce.getBoundingClientRect();
-      if (cr.bottom <= 0 || cr.top >= innerHeight) continue;
-      gl.uniform4f(pr.u.clip, cr.left, cr.top, cr.right, cr.bottom);
-      const inside = mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom;
-      it.hover += ((inside ? 1 : 0) - it.hover) * 0.08;
-      if (it.seen && it.reveal < 1.2) it.reveal = Math.min(1.2, it.reveal + 0.018);
-      if (Math.abs(it.hover - (inside ? 1 : 0)) > 0.002 || it.reveal < 1.2 || inside) active = true;
-      gl.bindTexture(gl.TEXTURE_2D, it.tex);
-      gl.uniform4f(pr.u.rect, r.left, r.top, r.width, r.height); gl.uniform2f(pr.u.ta, it.ta[0], it.ta[1]); gl.uniform2f(pr.u.ra, r.width, r.height);
-      gl.uniform1f(pr.u.fy, it.fy); gl.uniform1f(pr.u.hover, it.hover); gl.uniform2f(pr.u.mouse, (mx - r.left) / r.width, (my - r.top) / r.height); gl.uniform1f(pr.u.reveal, it.reveal);
-      gl.drawElements(gl.TRIANGLES, g.count, gl.UNSIGNED_SHORT, 0);
-    }
-    kick();
-  }
-  function kick() { if (!raf && !dead) raf = requestAnimationFrame(frame); }
-  document.addEventListener("visibilitychange", kick);
-  return { scan, clear, destroy() { dead = true; } };
 }
 
 // ---------------------------------------------------------------- transition wipe

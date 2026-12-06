@@ -6,7 +6,7 @@ const out = [];
 const probe = () => {
   const vw = innerWidth, res = { sw: document.documentElement.scrollWidth, bw: document.body.scrollWidth, wide: [], small: [], neg: [], clipped: [], imgs: [], contrast: [] };
   const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && cs.opacity !== "0"; };
-  const skip = ".hs__track,.kin,.cyl,.reelrow,.menu,.player,.hoverimg,.cur,.pre,.glx,.wipe,.wipe-css,.hero__fallback,.hero__gl,.filters,[data-gl-hidden]";
+  const skip = ".hs__track,.kin,.cyl,.reelrow,.menu,.player,.hoverimg,.pre,.wipe,.wipe-css,.hero__fallback,.hero__gl,.filters";
   document.querySelectorAll("body *").forEach((e) => {
     if (e.closest(skip)) return; if (!vis(e)) return;
     const r = e.getBoundingClientRect(), cs = getComputedStyle(e);

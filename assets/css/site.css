@@ -59,7 +59,6 @@ body::after{content:"";position:fixed;inset:0;z-index:300;pointer-events:none;op
 .link::after{content:"→";transition:transform .5s var(--expo)}
 .link:hover::after{transform:translateX(6px)}
 /* canvases */
-.glx{position:fixed;inset:0;width:100vw;height:100vh;z-index:6;pointer-events:none}
 .wipe{position:fixed;inset:0;width:100vw;height:100vh;z-index:250;pointer-events:none;visibility:hidden}
 .wipe.on{visibility:visible}
 .wipe-css{position:fixed;inset:0;z-index:249;background:var(--ink);pointer-events:none;clip-path:inset(100% 0 0 0)}
@@ -68,9 +67,7 @@ html.wiping .wipe-css.out{clip-path:inset(0 0 100% 0);transition:clip-path .8s v
 .gimg{position:relative;margin:0;overflow:hidden;background:var(--champagne)}
 .gimg img{width:100%;height:100%;object-fit:cover;object-position:50% calc(var(--fy,.3)*100%);transition:transform 1.4s var(--expo),opacity .4s}
 .gimg:hover img{transform:scale(1.04)}
-.gl-ready img,.gl-ready video{opacity:0!important}
 .pv{position:absolute;left:12px;bottom:12px;z-index:2;font:500 9.5px/1 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:rgba(20,18,16,.62);background:rgba(248,244,236,.78);padding:6px 9px;border-radius:99px}
-.gl-ready .pv{z-index:7}
 /* preloader */
 .pre{position:fixed;inset:0;z-index:280;background:var(--ink);color:var(--ivory);display:none;place-items:center;padding:var(--pad)}
 .pre-on .pre{display:grid}
@@ -418,18 +415,6 @@ fieldset.field{border:0;padding:0;margin:0}
 .wa{position:fixed;right:calc(18px + var(--sr));bottom:calc(18px + var(--sb));z-index:100;width:56px;height:56px;border-radius:50%;background:var(--ink);color:var(--ivory);display:none;place-items:center;border:1px solid var(--gold);box-shadow:0 10px 30px rgba(20,18,16,.3)}
 .wa.show{display:grid}
 .wa svg{width:24px;height:24px}
-/* cursor */
-.has-cursor,.has-cursor a,.has-cursor button,.has-cursor [data-cursor]{cursor:none}
-.has-cursor input,.has-cursor textarea,.has-cursor select{cursor:auto}
-.cur{position:fixed;left:0;top:0;z-index:350;pointer-events:none;opacity:0;transition:opacity .3s;mix-blend-mode:difference;color:#fff}
-.cur.on{opacity:1}
-.cur__dot,.cur__ring{position:fixed;left:0;top:0;border-radius:50%}
-.cur__dot{width:6px;height:6px;margin:-3px 0 0 -3px;background:#fff}
-.cur__ring{width:40px;height:40px;margin:-20px 0 0 -20px;border:1px solid rgba(255,255,255,.7);transition:width .5s var(--expo),height .5s var(--expo),margin .5s var(--expo),background .4s}
-.cur.hover .cur__ring{width:70px;height:70px;margin:-35px 0 0 -35px;background:rgba(255,255,255,.1)}
-.cur.label .cur__ring{width:96px;height:96px;margin:-48px 0 0 -48px;background:#fff}
-.cur__lbl{position:fixed;left:0;top:0;transform:translate(-50%,-50%);font:500 10.5px/1 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:#000;white-space:nowrap;opacity:0;transition:opacity .3s}
-.cur.label .cur__lbl{opacity:1}
 /* fade utility (JS adds motion; content visible by default) */
 .js-motion [data-fade]{opacity:0;transform:translateY(30px)}
 .js-motion [data-fade].in{opacity:1;transform:none;transition:opacity 1.1s var(--ease),transform 1.1s var(--expo)}
