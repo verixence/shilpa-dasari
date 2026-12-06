@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
+import { execFileSync } from "node:child_process";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const SRC = path.resolve(process.argv[2] || path.join(root, "../instagram"));
@@ -51,12 +52,12 @@ const CUR = [
   { n: "74", post: "DgKfKI6SqCL", reel: 1, fy: 0.5, cat: "food-hospitality", title: "Some experiences are not just about dining", alt: "Reel cover: Shilpa Dasari seated at a table of thali dishes behind a carved screen" },
   { n: "75", post: "DeMc-fYpxGO", reel: 1, fy: 0.5, cat: "travel", title: "Some stays are luxurious. Some make you feel like royalty.", alt: "Reel cover: Shilpa Dasari in a pink floral dress beside a turquoise pool at a palace hotel" },
 ];
-const REELCUR = [ // video reels first
+const REELCUR = [ // video reels first; posterFrame = seconds into the source video (overrides the still)
   { code: "DgKfKI6SqCL", poster: "ig-74", audio: true, title: "Some experiences are not just about dining; they’re about the art of indulging. ✨", tag: "Hosted · Adi, The Leela Hyderabad", sec: 36.5 },
   { code: "DfzrFybyReZ", poster: "ig-73", audio: true, title: "Post-Diwali indulgence calls for a little self-care. ✨", tag: "Tattva Wellness Spa, Le Méridien Hyderabad", sec: 56.4 },
-  { code: "DeMc-fYpxGO", poster: "ig-75", audio: false, title: "Some stays are luxurious. Some make you feel like royalty. 👑✨", tag: "Taj Lake Palace, Udaipur", sec: 49.3 },
-  { code: "De584NyS9XG", poster: "ig-27", audio: true, title: "A little Delhi nostalgia 🏛️🤍", tag: "Reel", sec: 15 },
-  { code: "DgcbMgwo7Nm", poster: "ig-72", audio: false, title: "A little more care, from the scalp to the final finish.", tag: "Kérastase · collab post owned by @gotomirrors", sec: 34.5 },
+  { code: "DeMc-fYpxGO", poster: "ig-75", audio: true, title: "Some stays are luxurious. Some make you feel like royalty. 👑✨", tag: "Taj Lake Palace, Udaipur", sec: 27.9 },
+  { code: "De584NyS9XG", poster: "ig-27", posterFrame: 3.55, audio: true, title: "A little Delhi nostalgia 🏛️🤍", tag: "Reel", sec: 4.3, posterAlt: "Shilpa Dasari in a blue dress and sunglasses, with India Gate behind her" },
+  { code: "DgcbMgwo7Nm", poster: "ig-72", audio: true, title: "A little more care, from the scalp to the final finish.", tag: "Kérastase · collab post owned by @gotomirrors", sec: 15.3 },
 ];
 // story-highlight frames: small circular chips only (square crops, 240px = 2x of 120px). rect = left/top/size in the 582x874 frame
 const HL = [
@@ -121,15 +122,32 @@ for (const [title, file, r] of HL) {
   await p.clone().webp({ quality: 74 }).toFile(path.join(OUT, `${id}.webp`));
   highlights.push({ title, avif: `/media/${id}.avif`, webp: `/media/${id}.webp` });
 }
-// reels: a video is shipped only if the file was checked frame-by-frame against the post (see CREDITS/README). The other
-// three downloads (De584NyS9XG, DeMc-fYpxGO, DgcbMgwo7Nm) turned out to be other creators' clips, so those reels stay cover + link-out.
+// reels: a video is shipped only if the encoded file exists (encode after a frame-by-frame check against the post).
 const reels = [];
 for (const r of REELCUR) {
   const mp4 = path.join(OUT, "reels", `reel-${r.code}.mp4`), webm = path.join(OUT, "reels", `reel-${r.code}.webm`);
   const has = fs.existsSync(mp4);
   const poster = items.find((i) => i.id === r.poster);
-  reels.push({ id: `reel-${r.code}`, code: r.code, title: r.title, tag: r.tag, audio: r.audio && has, seconds: r.sec, permalink: R(r.code), alt: poster.alt, w: 720, h: 1280,
-    poster: { avif: poster.image.avif[0], webp: poster.image.webp[0] },
+  let posterPaths = poster ? { avif: poster.image.avif[0], webp: poster.image.webp[0] } : null;
+  let posterAlt = r.posterAlt || (poster ? poster.alt : r.title);
+  if (r.posterFrame != null) {
+    const srcVid = path.join(SRC, `reel-${r.code}.mp4`);
+    const raw = path.join(OUT, `reel-${r.code}-poster-src.jpg`);
+    const pid = `reel-${r.code}-poster`;
+    execFileSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-ss", String(r.posterFrame), "-i", srcVid, "-frames:v", "1", raw]);
+    const meta = await sharp(raw).metadata();
+    const buf = await sharp(raw).rotate().toBuffer();
+    for (const w of W) {
+      keep.add(`${pid}-${w}.avif`); keep.add(`${pid}-${w}.webp`);
+      const p = sharp(buf).resize({ width: Math.min(w, meta.width), withoutEnlargement: true });
+      await p.clone().avif({ quality: 50, effort: 5 }).toFile(path.join(OUT, `${pid}-${w}.avif`));
+      await p.clone().webp({ quality: 74 }).toFile(path.join(OUT, `${pid}-${w}.webp`));
+    }
+    fs.unlinkSync(raw);
+    posterPaths = { avif: `/media/${pid}-${W[0]}.avif`, webp: `/media/${pid}-${W[0]}.webp` };
+  }
+  reels.push({ id: `reel-${r.code}`, code: r.code, title: r.title, tag: r.tag, audio: !!(r.audio && has), seconds: r.sec, permalink: R(r.code), alt: posterAlt, w: 720, h: 1280,
+    poster: posterPaths,
     ...(has ? { mp4: `/media/reels/reel-${r.code}.mp4`, mp4Bytes: fs.statSync(mp4).size, ...(fs.existsSync(webm) ? { webm: `/media/reels/reel-${r.code}.webm`, webmBytes: fs.statSync(webm).size } : {}) } : {}) });
 }
 for (const f of fs.readdirSync(OUT)) if (/^(ph-|ig-|hl-)/.test(f) && !keep.has(f)) { fs.unlinkSync(path.join(OUT, f)); console.log("removed", f); }

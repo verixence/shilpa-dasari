@@ -8,8 +8,8 @@ async function run(label, opts) {
   const vids = []; p.on("request", (r) => /\/media\/reels\//.test(r.url()) && vids.push(r.url().split("/").pop()));
   await p.goto(BASE + "/", { waitUntil: "load" }); await p.waitForTimeout(3000);
   const n0 = vids.length;
-  const info = await p.evaluate(() => ({ cards: document.querySelectorAll(".reel").length, snd: [...document.querySelectorAll(".reel")].map((c) => !!c.querySelector("[data-snd]")), ig: [...document.querySelectorAll(".reel__ig")].every((a) => a.target === "_blank" && /noopener/.test(a.rel) && /instagram\.com\/reel\//.test(a.href)), pre: [...document.querySelectorAll(".reel video")].every((v) => v.preload === "none" && !v.querySelector("source")) }));
-  ok(label + ": 5 reel cards; unmute only on the 2 hosted audio reels", info.cards === 5 && info.snd.filter(Boolean).length === 2 && info.snd[0] && info.snd[1], JSON.stringify(info.snd));
+  const info = await p.evaluate(() => ({ cards: document.querySelectorAll(".reel").length, snd: [...document.querySelectorAll(".reel")].map((c) => !!c.querySelector("[data-snd]")), ig: [...document.querySelectorAll(".reel__ig")].every((a) => a.target === "_blank" && /noopener/.test(a.rel) && /instagram\.com\/reel\//.test(a.href)), pre: [...document.querySelectorAll(".reel video")].every((v) => v.preload === "none" && !v.querySelector("source")), noLink: !document.querySelector(".reel--link, .reel__open"), videos: document.querySelectorAll(".reel video").length }));
+  ok(label + ": 5 reel cards, all with unmute (all have audio)", info.cards === 5 && info.snd.filter(Boolean).length === 5 && info.snd.every(Boolean) && info.noLink, JSON.stringify(info));
   ok(label + ": Instagram links ok", info.ig); ok(label + ": preload none + no sources at load", info.pre); ok(label + ": no video requested before scrolling", n0 === 0, String(n0));
   await p.evaluate(() => document.querySelector(".reelband").scrollIntoView()); await p.waitForTimeout(3500);
   const s = await p.evaluate(() => [...document.querySelectorAll(".reel:not(.reel--link)")].map((c) => { const v = c.querySelector("video"); return { loaded: !!v.querySelector("source"), playing: !v.paused, muted: v.muted }; }));
@@ -17,7 +17,7 @@ async function run(label, opts) {
 }
 { const r = await run("normal", {});
   ok("normal: a visible reel autoplays muted", r.s.some((x) => x.playing && x.muted), JSON.stringify(r.s));
-  ok("normal: not every reel plays at once", r.s.filter((x) => x.playing).length <= 2);
+  ok("normal: not every reel plays at once", r.s.filter((x) => x.playing).length > 0 && r.s.filter((x) => x.playing).length < 5, String(r.s.filter((x) => x.playing).length));
   const snd = r.p.locator(".reel [data-snd]").first(); const card = r.p.locator(".reel").first(); await card.scrollIntoViewIfNeeded(); await r.p.waitForTimeout(1500);
   await snd.click(); await r.p.waitForTimeout(500);
   const u = await r.p.evaluate(() => { const c = document.querySelector(".reel"); const v = c.querySelector("video"); const b = c.querySelector("[data-snd]"); return { muted: v.muted, pressed: b.getAttribute("aria-pressed"), label: b.getAttribute("aria-label") }; });

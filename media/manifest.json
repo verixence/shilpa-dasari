@@ -1071,8 +1071,8 @@
       "code": "DeMc-fYpxGO",
       "title": "Some stays are luxurious. Some make you feel like royalty. 👑✨",
       "tag": "Taj Lake Palace, Udaipur",
-      "audio": false,
-      "seconds": 49.3,
+      "audio": true,
+      "seconds": 27.9,
       "permalink": "https://www.instagram.com/reel/DeMc-fYpxGO/",
       "alt": "Reel cover: Shilpa Dasari in a pink floral dress beside a turquoise pool at a palace hotel",
       "w": 720,
@@ -1080,31 +1080,39 @@
       "poster": {
         "avif": "/media/ig-75-720.avif",
         "webp": "/media/ig-75-720.webp"
-      }
+      },
+      "mp4": "/media/reels/reel-DeMc-fYpxGO.mp4",
+      "mp4Bytes": 2746809,
+      "webm": "/media/reels/reel-DeMc-fYpxGO.webm",
+      "webmBytes": 2684248
     },
     {
       "id": "reel-De584NyS9XG",
       "code": "De584NyS9XG",
       "title": "A little Delhi nostalgia 🏛️🤍",
       "tag": "Reel",
-      "audio": false,
-      "seconds": 15,
+      "audio": true,
+      "seconds": 4.3,
       "permalink": "https://www.instagram.com/reel/De584NyS9XG/",
-      "alt": "Reel cover: Shilpa Dasari in an orange outfit on a terrace overlooking a city skyline and monument",
+      "alt": "Shilpa Dasari in a blue dress and sunglasses, with India Gate behind her",
       "w": 720,
       "h": 1280,
       "poster": {
-        "avif": "/media/ig-27-720.avif",
-        "webp": "/media/ig-27-720.webp"
-      }
+        "avif": "/media/reel-De584NyS9XG-poster-720.avif",
+        "webp": "/media/reel-De584NyS9XG-poster-720.webp"
+      },
+      "mp4": "/media/reels/reel-De584NyS9XG.mp4",
+      "mp4Bytes": 289105,
+      "webm": "/media/reels/reel-De584NyS9XG.webm",
+      "webmBytes": 236589
     },
     {
       "id": "reel-DgcbMgwo7Nm",
       "code": "DgcbMgwo7Nm",
       "title": "A little more care, from the scalp to the final finish.",
       "tag": "Kérastase · collab post owned by @gotomirrors",
-      "audio": false,
-      "seconds": 34.5,
+      "audio": true,
+      "seconds": 15.3,
       "permalink": "https://www.instagram.com/reel/DgcbMgwo7Nm/",
       "alt": "Reel cover: Shilpa Dasari in a black dress beside a large Kérastase hair-care pump bottle",
       "w": 720,
@@ -1112,8 +1120,12 @@
       "poster": {
         "avif": "/media/ig-72-720.avif",
         "webp": "/media/ig-72-720.webp"
-      }
+      },
+      "mp4": "/media/reels/reel-DgcbMgwo7Nm.mp4",
+      "mp4Bytes": 1365746,
+      "webm": "/media/reels/reel-DgcbMgwo7Nm.webm",
+      "webmBytes": 1182844
     }
   ],
-  "updatedAt": "2026-12-06T08:39:28.032Z"
+  "updatedAt": "2026-12-06T09:04:08.783Z"
 }
