@@ -2,7 +2,7 @@
   "name": "shilpa-dasari",
   "private": true,
   "type": "module",
-  "description": "Shilpa Dasari — premium content creator, UGC creator and brand collaborator. Website Development & Business Support by Amersphere.",
+  "description": "Shilpa Dasari — premium content creator, UGC creator and brand collaborator. Powered by Amersphere.com.",
   "scripts": {
     "build": "node src/build.mjs",
     "dev": "SD_MEMORY=1 node tests/server.mjs",

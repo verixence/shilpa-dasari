@@ -1,6 +1,6 @@
 # Shilpa Dasari — Premium Content Creator & Brand Collaborator
 
-Personal brand and portfolio website for Shilpa Dasari. Website Development & Business Support by Amersphere.
+Personal brand and portfolio website for Shilpa Dasari. Powered by Amersphere.com.
 
 - Public pages: Home, About Shilpa, Services, Portfolio, UGC Studio, Brand Collaborations, Media Kit, Work With Me, Contact
 - Studio Admin at `/admin` (PIN login, scrypt-hashed server-side, httpOnly signed session cookie)
