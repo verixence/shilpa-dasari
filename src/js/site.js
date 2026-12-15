@@ -286,6 +286,51 @@ function collect(form) {
   $$("input[type=checkbox]", form).forEach((c) => { if (fields[c.name] !== undefined && !Array.isArray(fields[c.name])) fields[c.name] = [fields[c.name]]; });
   return fields;
 }
+// ---- Blob-outage fallback for enquiry forms ----
+// Posts JSON with an ~8s timeout. Validation errors (4xx except 403/408/429) keep the form's normal message.
+// Any other failure shows a polite fallback. Shilpa has no published WhatsApp/phone in the site code, so when the
+// stored contact details can't be loaded the fallback offers her Instagram (published on the site) instead.
+const FB_TEXT = "We couldn't save your enquiry online right now. Please send it on WhatsApp or call us; your details are filled in.";
+const FB_TEXT_IG = "We couldn't save your enquiry online right now. Your details are filled in below; please send them to us on Instagram so nothing is lost.";
+async function fbPost(url, data) {
+  const ctl = typeof AbortController === "function" ? new AbortController() : null; const t = ctl && setTimeout(() => ctl.abort(), 8000);
+  try { const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data), signal: ctl ? ctl.signal : undefined }); const j = await r.json().catch(() => ({})); return { ok: r.ok, status: r.status, j }; }
+  finally { if (t) clearTimeout(t); }
+}
+const fbIsValidation = (res) => res && res.status >= 400 && res.status < 500 && ![403, 408, 429].includes(res.status);
+function fbShow(anchor, lines) {
+  if (!anchor) return;
+  const s = (DATA && DATA.settings) || {};
+  const wa = String(s.whatsapp || "").replace(/\D/g, "");
+  let box = anchor.nextElementSibling && anchor.nextElementSibling.classList.contains("lead-fallback") ? anchor.nextElementSibling : null;
+  if (!box) { box = document.createElement("div"); box.className = "lead-fallback"; box.setAttribute("role", "alert"); box.style.cssText = "margin-top:.9rem;padding:.95rem 1.05rem;border:1px solid currentColor;border-radius:12px;font-size:.95rem;line-height:1.5"; anchor.after(box); }
+  box.textContent = ""; const p = document.createElement("p"); p.style.margin = "0 0 .7rem"; p.textContent = wa || s.phone ? FB_TEXT : FB_TEXT_IG; box.appendChild(p);
+  const row = document.createElement("div"); row.style.cssText = "display:flex;flex-wrap:wrap;gap:.55rem";
+  const text = lines.filter(Boolean).join("\n");
+  const mk = (label, href, cls) => { const el = document.createElement("a"); el.className = cls; el.href = href; if (href.startsWith("https://")) { el.target = "_blank"; el.rel = "noopener noreferrer"; } el.textContent = label; row.appendChild(el); };
+  if (wa) mk("Send on WhatsApp", "https://wa.me/" + wa + "?text=" + encodeURIComponent(text), "btn btn--solid");
+  if (s.phone) mk("Call us", "tel:" + String(s.phone).replace(/[^\d+]/g, ""), "btn btn--line");
+  if (!wa && !s.phone) {
+    mk("Message on Instagram", s.instagram || "https://www.instagram.com/shilpa_dasari/", "btn btn--solid");
+    const cp = document.createElement("button"); cp.type = "button"; cp.className = "btn btn--line"; cp.textContent = "Copy my details";
+    cp.addEventListener("click", async () => { try { await navigator.clipboard.writeText(text); cp.textContent = "Copied"; } catch { cp.textContent = "Please copy the details from the form"; } });
+    row.appendChild(cp);
+  }
+  box.appendChild(row); box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+function fbHide(anchor) { const n = anchor && anchor.nextElementSibling; if (n && n.classList.contains("lead-fallback")) n.remove(); }
+function fbLines(form, fields, file) {
+  const out = ["Hello Shilpa, I would like to send my enquiry from your website. It could not be saved online, so I am sending it here."];
+  const seen = new Set();
+  for (const el of form.elements) { const k = el.name; if (!k || seen.has(k) || el.type === "file" || el.type === "submit" || el.type === "hidden" || k === "company_url") continue; seen.add(k);
+    if (el.type === "checkbox" && !el.checked) continue;
+    let v = fields[k]; if (Array.isArray(v)) v = v.join(", "); v = String(v ?? "").trim(); if (!v) continue;
+    let lab = (el.labels && el.labels[0] ? el.labels[0].textContent : "") || k; lab = lab.replace(/\*/g, "").replace(/\s+/g, " ").trim().slice(0, 60) || k;
+    out.push(lab.charAt(0).toUpperCase() + lab.slice(1) + ": " + v); }
+  if (file) out.push("Attachment: " + file.name + " (please attach it again)");
+  return out;
+}
+
 function bindForms(main) {
   $$("input[type=file]", main).forEach((inp) => inp.addEventListener("change", () => { const t = inp.parentElement.querySelector(".file__txt"); if (t && inp.files[0]) t.innerHTML = `<b>${esc(inp.files[0].name)}</b><br><small>${(inp.files[0].size / 1048576).toFixed(1)} MB · ready to upload</small>`; }));
   $$("form.form", main).forEach((form) => form.addEventListener("submit", async (e) => {
@@ -457,48 +502,4 @@ if (!REDUCED) {
 {
   const mq = matchMedia("(max-width: 899px)"); let t = 0;
   mq.addEventListener("change", () => { clearTimeout(t); t = setTimeout(() => { if (!motion || busy) return; const main = $("#main"); main.__motioned = false; motion.leave(); motion.page(main, { first: false }); startHero(main); if (window.__lenis) window.__lenis.resize && window.__lenis.resize(); }, 250); });
-// ---- Blob-outage fallback for enquiry forms ----
-// Posts JSON with an ~8s timeout. Validation errors (4xx except 403/408/429) keep the form's normal message.
-// Any other failure shows a polite fallback. Shilpa has no published WhatsApp/phone in the site code, so when the
-// stored contact details can't be loaded the fallback offers her Instagram (published on the site) instead.
-const FB_TEXT = "We couldn't save your enquiry online right now. Please send it on WhatsApp or call us; your details are filled in.";
-const FB_TEXT_IG = "We couldn't save your enquiry online right now. Your details are filled in below; please send them to us on Instagram so nothing is lost.";
-async function fbPost(url, data) {
-  const ctl = typeof AbortController === "function" ? new AbortController() : null; const t = ctl && setTimeout(() => ctl.abort(), 8000);
-  try { const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data), signal: ctl ? ctl.signal : undefined }); const j = await r.json().catch(() => ({})); return { ok: r.ok, status: r.status, j }; }
-  finally { if (t) clearTimeout(t); }
-}
-const fbIsValidation = (res) => res && res.status >= 400 && res.status < 500 && ![403, 408, 429].includes(res.status);
-function fbShow(anchor, lines) {
-  if (!anchor) return;
-  const s = (DATA && DATA.settings) || {};
-  const wa = String(s.whatsapp || "").replace(/\D/g, "");
-  let box = anchor.nextElementSibling && anchor.nextElementSibling.classList.contains("lead-fallback") ? anchor.nextElementSibling : null;
-  if (!box) { box = document.createElement("div"); box.className = "lead-fallback"; box.setAttribute("role", "alert"); box.style.cssText = "margin-top:.9rem;padding:.95rem 1.05rem;border:1px solid currentColor;border-radius:12px;font-size:.95rem;line-height:1.5"; anchor.after(box); }
-  box.textContent = ""; const p = document.createElement("p"); p.style.margin = "0 0 .7rem"; p.textContent = wa || s.phone ? FB_TEXT : FB_TEXT_IG; box.appendChild(p);
-  const row = document.createElement("div"); row.style.cssText = "display:flex;flex-wrap:wrap;gap:.55rem";
-  const text = lines.filter(Boolean).join("\n");
-  const mk = (label, href, cls) => { const el = document.createElement("a"); el.className = cls; el.href = href; if (href.startsWith("https://")) { el.target = "_blank"; el.rel = "noopener noreferrer"; } el.textContent = label; row.appendChild(el); };
-  if (wa) mk("Send on WhatsApp", "https://wa.me/" + wa + "?text=" + encodeURIComponent(text), "btn btn--solid");
-  if (s.phone) mk("Call us", "tel:" + String(s.phone).replace(/[^\d+]/g, ""), "btn btn--line");
-  if (!wa && !s.phone) {
-    mk("Message on Instagram", s.instagram || "https://www.instagram.com/shilpa_dasari/", "btn btn--solid");
-    const cp = document.createElement("button"); cp.type = "button"; cp.className = "btn btn--line"; cp.textContent = "Copy my details";
-    cp.addEventListener("click", async () => { try { await navigator.clipboard.writeText(text); cp.textContent = "Copied"; } catch { cp.textContent = "Please copy the details from the form"; } });
-    row.appendChild(cp);
-  }
-  box.appendChild(row); box.scrollIntoView({ block: "nearest", behavior: "smooth" });
-}
-function fbHide(anchor) { const n = anchor && anchor.nextElementSibling; if (n && n.classList.contains("lead-fallback")) n.remove(); }
-function fbLines(form, fields, file) {
-  const out = ["Hello Shilpa, I would like to send my enquiry from your website. It could not be saved online, so I am sending it here."];
-  const seen = new Set();
-  for (const el of form.elements) { const k = el.name; if (!k || seen.has(k) || el.type === "file" || el.type === "submit" || el.type === "hidden" || k === "company_url") continue; seen.add(k);
-    if (el.type === "checkbox" && !el.checked) continue;
-    let v = fields[k]; if (Array.isArray(v)) v = v.join(", "); v = String(v ?? "").trim(); if (!v) continue;
-    let lab = (el.labels && el.labels[0] ? el.labels[0].textContent : "") || k; lab = lab.replace(/\*/g, "").replace(/\s+/g, " ").trim().slice(0, 60) || k;
-    out.push(lab.charAt(0).toUpperCase() + lab.slice(1) + ": " + v); }
-  if (file) out.push("Attachment: " + file.name + " (please attach it again)");
-  return out;
-}
 }
