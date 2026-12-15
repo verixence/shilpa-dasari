@@ -29,10 +29,13 @@ function publicFile(files, id) {
   return f ? { id: f.id, url: fileUrl(f.id), type: f.type, name: f.name } : null;
 }
 
+async function publicSiteDefaults() { return publicSiteFrom([{}, [], [], [], []]); }
 async function publicSite() {
-  const [settings, portfolio, collaborations, testimonials, files] = await Promise.all([
+  return publicSiteFrom(await Promise.all([
     read("settings"), read("portfolio"), read("collaborations"), read("testimonials"), read("files"),
-  ]);
+  ]));
+}
+function publicSiteFrom([settings, portfolio, collaborations, testimonials, files]) {
   const media = (ids) => (Array.isArray(ids) ? ids : []).map((id) => publicFile(files, id)).filter(Boolean);
   const s = settings || {};
   return {
@@ -146,8 +149,11 @@ async function handler(req, res) {
 
   // ---------- public ----------
   if (r === "site" && m === "GET") {
-    const data = await publicSite();
-    return send(res, 200, data, { "Cache-Control": "public, max-age=0, s-maxage=20, stale-while-revalidate=60" });
+    try { return send(res, 200, await publicSite(), { "Cache-Control": "public, max-age=0, s-maxage=20, stale-while-revalidate=60" }); }
+    catch (e) {
+      console.error("[api/site] storage unavailable, serving built-in defaults:", e?.name || "", e?.message || e);
+      return send(res, 200, { ...(await publicSiteDefaults()), degraded: true }, { "Cache-Control": "no-store" });
+    }
   }
   if (r === "media" && m === "GET") {
     const files = await read("files");

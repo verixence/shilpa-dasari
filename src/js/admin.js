@@ -10,7 +10,7 @@ async function api(path, opts = {}) {
   const r = await fetch("/api/" + path, { credentials: "same-origin", ...opts, headers: { "Content-Type": "application/json", ...(opts.headers || {}) } });
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && path !== "auth/login") { showLogin(); throw new Error("Please sign in again."); }
-  if (!r.ok) throw new Error(j.error || "Request failed");
+  if (!r.ok) throw Object.assign(new Error(j.error || "Request failed"), { status: r.status });
   return j;
 }
 function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
@@ -108,12 +108,12 @@ const NAV = [["overview", "Overview"], ["enquiries", "Brand enquiries"], ["colla
 
 function showLogin() { $("#app").hidden = true; $("#login").hidden = false; $("#pin").focus(); }
 async function boot() {
-  try { const sess = await api("auth/session"); if (!sess || !sess.ok) throw new Error("no session"); await refresh(); $("#login").hidden = true; $("#app").hidden = false; render(); } catch { showLogin(); }
+  try { const sess = await api("auth/session"); if (!sess || !sess.ok) throw new Error("no session"); try { await refresh(); } catch (e) { if (e.status >= 500 || !e.status) { $("#login").hidden = true; $("#app").hidden = false; $("#app").innerHTML = '<p role="alert" style="padding:1rem;border:1px solid currentColor;border-radius:10px;margin:1rem">Storage is temporarily unavailable. Your data is safe; please try again later.</p>'; return; } throw e; } $("#login").hidden = true; $("#app").hidden = false; render(); } catch { showLogin(); }
 }
 $("#loginForm").addEventListener("submit", async (e) => {
   e.preventDefault(); $("#loginMsg").textContent = "";
   try { await api("auth/login", { method: "POST", body: JSON.stringify({ pin: $("#pin").value }) }); $("#pin").value = ""; await boot(); }
-  catch (err) { $("#loginMsg").textContent = err.message; }
+  catch (err) { $("#loginMsg").textContent = err.status >= 500 ? "Storage is temporarily unavailable. Your data is safe; please try again later." : err.message; }
 });
 $("#logout").addEventListener("click", async () => { await api("auth/logout", { method: "POST" }).catch(() => {}); location.reload(); });
 $("#menuBtn").addEventListener("click", () => { const s = $("#side"); s.classList.toggle("open"); $("#menuBtn").setAttribute("aria-expanded", String(s.classList.contains("open"))); });
