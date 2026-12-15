@@ -1,7 +1,8 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import handler from "../api/index.js";
+process.env.SD_MEMORY = process.env.SD_MEMORY || "1"; // local dev/tests default to the in-memory store, never Blob
+const { default: handler } = await import("../api/index.js");
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".xml": "application/xml", ".txt": "text/plain" };
 http.createServer((req, res) => {

@@ -19,11 +19,12 @@ export const EMPTY = {
 
 async function sdk() { return import("@vercel/blob"); }
 
-export async function read(key) {
+// opts.cache = true allows the Blob CDN cache (public content reads). Default false = strongly consistent (admin read-modify-write).
+export async function read(key, opts = {}) {
   if (memory()) { mem ||= structuredClone(EMPTY); return structuredClone(mem[key] ?? EMPTY[key]); }
   const { get } = await sdk();
   try {
-    const r = await get(DATA + key + ".json", { access: "private", useCache: false });
+    const r = await get(DATA + key + ".json", { access: "private", useCache: !!opts.cache });
     if (!r || r.statusCode !== 200 || !r.stream) return structuredClone(EMPTY[key]);
     const text = await new Response(r.stream).text();
     return text ? JSON.parse(text) : structuredClone(EMPTY[key]);

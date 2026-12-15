@@ -1,6 +1,8 @@
 // Live end-to-end test. Reads the PIN from the credential file (never printed). Cleans up everything it creates.
 import { webkit, chromium, devices, request as pwRequest } from "playwright";
 import fs from "node:fs";
+// Safety: write tests refuse to run against a non-local (production) deployment unless ALLOW_PROD_WRITES=1 is set explicitly.
+{ const __b = String(process.env.BASE || "https://shilpa-dasari.vercel.app" || ""); let __h = ""; try { __h = new URL(__b).hostname; } catch {} if (__b && !/^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/.test(__h) && process.env.ALLOW_PROD_WRITES !== "1") { console.error("Refusing to run write tests against " + __b + ". Set ALLOW_PROD_WRITES=1 to override, or run against a local server."); process.exit(2); } }
 const BASE = process.env.BASE || "https://shilpa-dasari.vercel.app";
 const CRED = process.env.CRED || "/workspace/clients/shilpa-dasari/ADMIN-CREDENTIAL.txt";
 const PIN = (fs.readFileSync(CRED, "utf8").match(/^PIN: (\d+)/m) || [])[1];

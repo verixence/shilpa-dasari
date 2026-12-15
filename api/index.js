@@ -1,4 +1,7 @@
 import { Readable } from "node:stream";
+const PUB = { cache: true };
+const LOCK_MS = 5 * 60 * 1000;
+let AUTH_META = { fails: 0, lockedUntil: 0 };
 import { send, readBody, verifyPin, setSession, clearSession, isAdmin, originOk, newId, clean, httpErr, signToken, verifyToken } from "./_lib/core.js";
 import { read, write, update, headBlob, delBlobs, getBlob } from "./_lib/store.js";
 
@@ -32,7 +35,7 @@ function publicFile(files, id) {
 async function publicSiteDefaults() { return publicSiteFrom([{}, [], [], [], []]); }
 async function publicSite() {
   return publicSiteFrom(await Promise.all([
-    read("settings"), read("portfolio"), read("collaborations"), read("testimonials"), read("files"),
+    read("settings", PUB), read("portfolio", PUB), read("collaborations", PUB), read("testimonials", PUB), read("files", PUB),
   ]));
 }
 function publicSiteFrom([settings, portfolio, collaborations, testimonials, files]) {
@@ -149,14 +152,14 @@ async function handler(req, res) {
 
   // ---------- public ----------
   if (r === "site" && m === "GET") {
-    try { return send(res, 200, await publicSite(), { "Cache-Control": "public, max-age=0, s-maxage=20, stale-while-revalidate=60" }); }
+    try { return send(res, 200, await publicSite(), { "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=86400", "CDN-Cache-Control": "public, s-maxage=60, stale-while-revalidate=86400" }); }
     catch (e) {
       console.error("[api/site] storage unavailable, serving built-in defaults:", e?.name || "", e?.message || e);
-      return send(res, 200, { ...(await publicSiteDefaults()), degraded: true }, { "Cache-Control": "no-store" });
+      return send(res, 200, { ...(await publicSiteDefaults()), degraded: true }, { "Cache-Control": "public, max-age=0, s-maxage=30", "CDN-Cache-Control": "public, s-maxage=30" });
     }
   }
   if (r === "media" && m === "GET") {
-    const files = await read("files");
+    const files = await read("files", PUB);
     const f = files.find((x) => x.id === q.id && x.scope === "public");
     if (!f) return send(res, 404, { error: "Not found" });
     return streamMedia(req, res, f, false);
@@ -200,15 +203,16 @@ async function handler(req, res) {
   if (r === "auth/login" && m === "POST") {
     if (!originOk(req)) return send(res, 403, { error: "Forbidden" });
     const body = await readBody(req, 10_000);
-    const meta = await read("authMeta");
-    if (meta.lockedUntil > Date.now()) return send(res, 429, { error: "Too many attempts. Try again in a few minutes." });
+    // Lockout counters are in memory per function instance (best-effort), never in Blob. Trade-off: reset on cold start / not shared across instances;
+    // failed attempts also get an exponential delay.
+    if (AUTH_META.lockedUntil > Date.now()) return send(res, 429, { error: "Too many attempts. Try again in a few minutes." });
     if (!verifyPin(String(body.pin || ""))) {
-      const fails = (meta.fails || 0) + 1;
-      await write("authMeta", fails >= 5 ? { fails: 0, lockedUntil: Date.now() + 5 * 60 * 1000 } : { fails, lockedUntil: 0 });
-      await new Promise((ok) => setTimeout(ok, 400));
-      return send(res, 401, { error: "Incorrect PIN" });
+      const fails = (AUTH_META.fails || 0) + 1;
+      AUTH_META = fails >= 5 ? { fails: 0, lockedUntil: Date.now() + LOCK_MS } : { fails, lockedUntil: 0 };
+      await new Promise((ok) => setTimeout(ok, Math.min(4000, 300 * 2 ** Math.max(0, fails - 2))));
+      return send(res, 401, { error: "Incorrect PIN." });
     }
-    if (meta.fails || meta.lockedUntil) await write("authMeta", { fails: 0, lockedUntil: 0 });
+    AUTH_META = { fails: 0, lockedUntil: 0 };
     setSession(res);
     return send(res, 200, { ok: true });
   }
